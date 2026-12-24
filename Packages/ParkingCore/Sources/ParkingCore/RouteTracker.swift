@@ -19,6 +19,17 @@ public struct Maneuver: Sendable, Equatable {
     /// Metres from the start of the route.
     public let position: Double
     public let direction: TurnDirection
+
+    /// The street to turn into, without "turn right onto". Nil when none is named.
+    public var street: String? {
+        for word in [" onto ", " on to ", " אל "] {
+            if let found = instruction.range(of: word) {
+                let name = instruction[found.upperBound...].trimmingCharacters(in: .whitespaces)
+                return name.isEmpty ? nil : name
+            }
+        }
+        return nil
+    }
 }
 
 public struct RouteProgress: Sendable, Equatable {

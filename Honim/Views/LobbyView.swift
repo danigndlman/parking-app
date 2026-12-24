@@ -30,6 +30,14 @@ struct LobbyView: View {
             let expanded = geometry.size.height * 0.9
             ZStack(alignment: .bottom) {
                 map.safeAreaPadding(.bottom, collapsed - 20)
+                    .safeAreaPadding(.top, 64)
+                // Keeps the clock and the buttons readable over the map.
+                LinearGradient(colors: [Color("Panel").opacity(0.85), Color("Panel").opacity(0)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: 130)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
                 VStack(spacing: 0) {
                     topButtons
                     Spacer(minLength: 0)
@@ -92,6 +100,7 @@ struct LobbyView: View {
         let route = try? await RouteService.route(from: here, to: spot.coordinate)
         guard !Task.isCancelled else { return }
         preview = route.map { RoutePreview($0, from: here, to: spot) }
+        if let line = preview?.line { show(line) }
     }
 
     /// On the road when the GPS position is beside it.
@@ -209,6 +218,25 @@ struct LobbyView: View {
         let distance = max(900, centre.distance(to: spot.coordinate) * 6)
         withAnimation(.easeInOut(duration: 0.8)) {
             camera = .camera(MapCamera(centerCoordinate: middle, distance: distance,
+                                       heading: 0, pitch: 50))
+        }
+    }
+
+    /// Shows the whole way, which can be much longer than the straight line.
+    private func show(_ line: [CLLocationCoordinate2D]) {
+        guard model.area == .aroundMe, let first = line.first else { return }
+        var (south, north, west, east) = (first.latitude, first.latitude, first.longitude, first.longitude)
+        for point in line {
+            south = min(south, point.latitude)
+            north = max(north, point.latitude)
+            west = min(west, point.longitude)
+            east = max(east, point.longitude)
+        }
+        let size = Coordinate(latitude: south, longitude: west)
+            .distance(to: Coordinate(latitude: north, longitude: east))
+        let middle = CLLocationCoordinate2D(latitude: (south + north) / 2, longitude: (west + east) / 2)
+        withAnimation(.easeInOut(duration: 1)) {
+            camera = .camera(MapCamera(centerCoordinate: middle, distance: max(900, size * 4.2),
                                        heading: 0, pitch: 50))
         }
     }

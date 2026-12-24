@@ -7,7 +7,7 @@ struct NavigationScreen: View {
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var isFollowing = true
     @State private var mapHeading = 0.0
-    @State private var mapPitch = 62.0
+    @State private var mapPitch = 66.0
 
     private var t: Localizer { model.localizer }
     private var session: NavigationSession { model.navigation }
@@ -16,7 +16,7 @@ struct NavigationScreen: View {
         @Bindable var session = model.navigation
         Map(position: $camera) {
             if let line = session.lineAhead {
-                RouteLine(line: line, width: 12)
+                RouteLine(line: line, width: 15)
             }
             if let spot = session.spot {
                 Annotation(spot.name, coordinate: spot.coordinate.clCoordinate, anchor: .bottom) {
@@ -39,6 +39,8 @@ struct NavigationScreen: View {
             // on the map once a second.
             if isFollowing, let place = carPlace { car(heading: place.heading) }
         }
+        // Keeps the car low on the screen, to leave room for the road ahead.
+        .safeAreaPadding(.top, isFollowing ? 170 : 0)
         .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll,
                             showsTraffic: model.showsTraffic))
         .mapControlVisibility(.hidden)
@@ -47,6 +49,7 @@ struct NavigationScreen: View {
             if session.phase == .arrived {
                 StreetScene(car: model.carStyle, drivesIn: true)
                     .overlay(Confetti())
+                    .padding(.bottom, -36) // behind the panel's round corners
                     .ignoresSafeArea(edges: .top)
                     .transition(.opacity)
             }
@@ -68,7 +71,7 @@ struct NavigationScreen: View {
         guard isFollowing, let place = carPlace else { return }
         withAnimation(animated ? .linear(duration: 0.95) : nil) {
             camera = .camera(MapCamera(centerCoordinate: place.coordinate.clCoordinate,
-                                       distance: 380, heading: place.heading, pitch: 62))
+                                       distance: 330, heading: place.heading, pitch: 66))
         }
     }
 
@@ -83,7 +86,7 @@ struct NavigationScreen: View {
 
     private func car(heading: Double) -> some View {
         CarModelView(style: model.carStyle, heading: heading - mapHeading, pitch: mapPitch)
-            .frame(width: 150, height: 150)
+            .frame(width: 190, height: 190)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -94,35 +97,47 @@ struct NavigationScreen: View {
     private var banner: some View {
         if session.phase == .driving {
             VStack(spacing: 0) {
-                HStack(spacing: 18) {
-                    Image(systemName: symbol)
-                        .font(.system(size: 46, weight: .black))
-                        .frame(minWidth: 56)
+                HStack(spacing: 16) {
+                    Image(systemName: symbol(for: session.nextManeuver?.direction))
+                        .font(.system(size: 52, weight: .black))
+                        .frame(width: 92, height: 92)
+                        .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 24))
                         // A right turn points right in Hebrew too.
                         .environment(\.layoutDirection, .leftToRight)
                         .contentTransition(.symbolEffect(.replace))
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 0) {
                         if let progress = session.progress {
                             Text(t.distance(progress.distanceToManeuver))
-                                .font(.largeTitle.weight(.heavy))
+                                .font(.system(size: 44, weight: .heavy, design: .rounded))
                                 .monospacedDigit()
+                                .contentTransition(.numericText(countsDown: true))
+                                .animation(.snappy, value: progress.distanceToManeuver)
                         }
-                        Text(session.nextManeuver?.instruction ?? t(.navContinue))
-                            .font(.title3.weight(.medium))
-                            .lineLimit(3)
+                        Text(session.nextManeuver.map { $0.street ?? $0.instruction } ?? t(.navContinue))
+                            .font(.title2.weight(.semibold))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                            .accessibilityLabel(session.nextManeuver?.instruction ?? t(.navContinue))
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(18)
+                .padding(14)
                 if let following = session.followingManeuver {
-                    Text(t(.navThen, following.instruction))
-                        .font(.subheadline)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 10)
-                        .background(Color("CurbShade"))
+                    HStack(spacing: 8) {
+                        Text(t(.navThen, ""))
+                        Image(systemName: symbol(for: following.direction))
+                            .environment(\.layoutDirection, .leftToRight)
+                            .accessibilityHidden(true)
+                        Text(following.street ?? following.instruction)
+                            .accessibilityLabel(following.instruction)
+                    }
+                    .font(.headline)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 11)
+                    .background(Color("CurbShade"))
                 }
             }
             .foregroundStyle(.white)
@@ -135,8 +150,8 @@ struct NavigationScreen: View {
         }
     }
 
-    private var symbol: String {
-        switch session.nextManeuver?.direction {
+    private func symbol(for direction: TurnDirection?) -> String {
+        switch direction {
         case .left: return "arrow.turn.up.left"
         case .right: return "arrow.turn.up.right"
         case .slightLeft: return "arrow.up.left"
@@ -182,7 +197,7 @@ struct NavigationScreen: View {
                     if !isFollowing { recenterButton }
                 }
                 .padding(.horizontal, 14)
-                .offset(y: -86)
+                .offset(y: -112) // clear of the map's legal link
             }
         }
     }
@@ -207,8 +222,8 @@ struct NavigationScreen: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let progress = session.progress, let time = session.remainingTime {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(t.minutes(time)).font(.title.bold())
-                        Text(t.distance(progress.remaining)).font(.headline)
+                        Text(t.minutes(time)).font(.largeTitle.weight(.heavy))
+                        Text(t.distance(progress.remaining)).font(.title3.weight(.semibold))
                     }
                     Text(t(.navArrival, t.time(Date().addingTimeInterval(time))))
                         .font(.subheadline)
@@ -233,12 +248,15 @@ struct NavigationScreen: View {
                 .accessibilityIdentifier("nav.end")
         }
         .buttonStyle(.plain)
+        TripBar(fraction: tripFraction, car: model.carStyle)
         Button { session.goToNextSpot() } label: {
             Label(t(.navFull), systemImage: "arrow.triangle.swap")
         }
         .buttonStyle(MainActionStyle(tone: .sun))
         .accessibilityIdentifier("nav.next")
     }
+
+    private var tripFraction: Double { session.progress?.fraction ?? 0 }
 
     private func roundIcon(_ symbol: String, _ colour: Color, _ fill: Color) -> some View {
         Image(systemName: symbol)

@@ -86,6 +86,15 @@ final class HonimUITests: XCTestCase {
         picture("8-garage-he", app)
     }
 
+    func testDetails() {
+        move(to: TelAvivDrive.points[0], speed: 0)
+        let app = launchLobby()
+        sleep(3)
+        app.descendants(matching: .any)["home.featured"].firstMatch.tap()
+        sleep(5)
+        picture("9-details-he", app)
+    }
+
     private func launchLobby() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>"]

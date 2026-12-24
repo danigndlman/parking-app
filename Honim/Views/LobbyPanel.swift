@@ -55,7 +55,7 @@ struct LobbyPanel: View {
     // MARK: - Greeting and search
 
     private var header: some View {
-        Text(title).font(.title.bold()).lineLimit(2)
+        Text(title).font(.largeTitle.weight(.heavy)).lineLimit(2).minimumScaleFactor(0.7)
     }
 
     private var title: String {
@@ -185,15 +185,20 @@ struct LobbyPanel: View {
 
     private func hero(_ spot: ParkingSpot) -> some View {
         VStack(spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(spacing: 14) {
+                StreetPhoto(coordinate: spot.coordinate)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(heroTitle(spot)).font(.subheadline)
-                    Text(spot.name).font(.title2.bold()).lineLimit(2)
+                    Text(heroTitle(spot)).font(.subheadline.weight(.medium)).opacity(0.85)
+                    Text(spot.name).font(.title2.bold()).lineLimit(2).minimumScaleFactor(0.8)
                     SpotFacts(spot: spot, showsDriveTime: false)
                 }
                 Spacer(minLength: 0)
                 if let time = model.driveTimes[spot.id] {
-                    Text(t.minutes(time)).font(.title.bold()).monospacedDigit()
+                    Text(t.minutes(time))
+                        .font(.system(size: 34, weight: .heavy, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
                         .accessibilityLabel(t(.spotDriveTime) + ", " + t.minutes(time))
                 }
             }
@@ -205,14 +210,25 @@ struct LobbyPanel: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityHint(t(.homeDetails))
             .accessibilityIdentifier("home.featured")
-            Button(t(.lobbyGo)) { navigate(spot) }
+            Button { navigate(spot) } label: {
+                Label(t(.lobbyGo), systemImage: "location.north.fill")
+            }
                 .buttonStyle(MainActionStyle(tone: .sun))
                 .accessibilityLabel(t(.homeNavigate))
                 .accessibilityIdentifier("home.navigate")
         }
         .foregroundStyle(.white)
-        .padding(10)
-        .background(Color("CurbBlue"), in: RoundedRectangle(cornerRadius: 26))
+        .padding(12)
+        .background {
+            RoundedRectangle(cornerRadius: 30)
+                .fill(Color("CurbBlue"))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 30).fill(LinearGradient(
+                        colors: [.white.opacity(0.16), .clear, .black.opacity(0.14)],
+                        startPoint: .top, endPoint: .bottom))
+                }
+                .shadow(color: Color("CurbBlue").opacity(0.35), radius: 14, y: 8)
+        }
     }
 
     private func heroTitle(_ spot: ParkingSpot) -> String {

@@ -29,6 +29,7 @@ iPhone app that finds the nearest car park, navigates to it, and moves on to the
 - `LobbyPanel`: the draggable lobby panel. A system sheet cannot stay open under other sheets.
 - `StreetScene`, `Confetti`: the car beside a blue and white kerb, and the arrival celebration. Both respect Reduce Motion.
 - `ParkingPin`: a car park on the map, with its drive time. `RouteLine`: the way there; only the part ahead is drawn.
+- `TripBar`: how far the trip has come, drawn as a kerb. `StreetPhoto`: a Look Around picture; it shows nothing where Apple has none, so the layout must work without them.
 - `MainActionStyle`: the one main button per screen; yellow for going to a car park. `floatingSurface`: glass on iOS 26, blur before it.
 
 ## Pictures

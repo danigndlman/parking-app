@@ -50,6 +50,16 @@ final class RouteTests: XCTestCase {
         XCTAssertEqual(second.heading, 90, accuracy: 0.1)
     }
 
+    func testStreetNameIsTakenFromTheInstruction() {
+        func street(_ text: String) -> String? {
+            Maneuver(instruction: text, position: 0, direction: .right).street
+        }
+        XCTAssertEqual(street("Turn right onto Herzl St"), "Herzl St")
+        XCTAssertEqual(street("פנה/י ימינה אל רח׳ לורד מלצ׳ט"), "רח׳ לורד מלצ׳ט")
+        XCTAssertNil(street("The destination is on your left"))
+        XCTAssertNil(street("היעד בצד שמאל"))
+    }
+
     func testOnlyTheRoadAheadIsLeft() {
         var tracker = RouteTracker(steps: endStyle)
         let whole = tracker.pathAhead(of: tracker.update(at: Coordinate(latitude: 32, longitude: 34.8)))

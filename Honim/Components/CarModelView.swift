@@ -41,9 +41,11 @@ final class CarScene {
     private var angle = 0.0
 
     init() {
-        paintMaterial.lightingModel = .blinn
-        paintMaterial.specular.contents = UIColor(white: 0.55, alpha: 1)
-        paintMaterial.shininess = 0.6
+        paintMaterial.lightingModel = .physicallyBased
+        paintMaterial.roughness.contents = 0.38
+        paintMaterial.metalness.contents = 0.12
+        paintMaterial.clearCoat.contents = 1.0
+        paintMaterial.clearCoatRoughness.contents = 0.06
         for part in CarMesh.parts { car.addChildNode(node(for: part)) }
         car.addChildNode(shadow())
         scene.rootNode.addChildNode(car)
@@ -52,9 +54,10 @@ final class CarScene {
         camera.camera?.fieldOfView = 22
         camera.camera?.zNear = 1
         scene.rootNode.addChildNode(camera)
-        addLight(.ambient, intensity: 620, from: SCNVector3(0, 1, 0))
-        addLight(.directional, intensity: 780, from: SCNVector3(-3, 6, 3))
-        addLight(.directional, intensity: 260, from: SCNVector3(4, 3, -4))
+        scene.lightingEnvironment.contents = studio()
+        scene.lightingEnvironment.intensity = 1.1
+        addLight(.directional, intensity: 900, from: SCNVector3(-3, 6, 3))
+        addLight(.directional, intensity: 300, from: SCNVector3(4, 3, -4))
     }
 
     func paint(_ style: CarStyle) {
@@ -87,12 +90,34 @@ final class CarScene {
             geometry.materials = [paintMaterial]
         } else {
             let material = SCNMaterial()
-            material.lightingModel = part.glows ? .constant : .blinn
+            material.lightingModel = part.glows ? .constant : .physicallyBased
             material.diffuse.contents = part.uiColor
-            material.specular.contents = UIColor(white: 0.4, alpha: 1)
+            if !part.glows {
+                material.roughness.contents = part.roughness
+                material.metalness.contents = part.metalness
+            }
             geometry.materials = [material]
         }
         return SCNNode(geometry: geometry)
+    }
+
+    /// What the paint reflects: sky above, ground below and soft lamps, wrapped round the car.
+    private func studio() -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: 512, height: 256), format: format).image { context in
+            let colours = [UIColor(white: 1, alpha: 1), UIColor(red: 0.72, green: 0.82, blue: 0.93, alpha: 1),
+                           UIColor(red: 0.42, green: 0.46, blue: 0.52, alpha: 1), UIColor(white: 0.22, alpha: 1)]
+            if let gradient = CGGradient(colorsSpace: nil, colors: colours.map(\.cgColor) as CFArray,
+                                         locations: [0, 0.47, 0.53, 1]) {
+                context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
+            }
+            UIColor.white.setFill()
+            for lamp in [CGRect(x: 40, y: 44, width: 90, height: 34), CGRect(x: 230, y: 30, width: 130, height: 30),
+                         CGRect(x: 420, y: 52, width: 60, height: 40)] {
+                UIBezierPath(roundedRect: lamp, cornerRadius: 10).fill()
+            }
+        }
     }
 
     private func shadow() -> SCNNode {
@@ -135,6 +160,8 @@ enum CarMesh {
         let color: String
         let isPaint: Bool
         let glows: Bool
+        let roughness: Double
+        let metalness: Double
         let count: Int
         let positions: Data
         let normals: Data

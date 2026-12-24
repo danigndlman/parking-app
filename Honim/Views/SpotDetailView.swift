@@ -1,3 +1,4 @@
+import MapKit
 import ParkingCore
 import SwiftUI
 
@@ -6,11 +7,18 @@ struct SpotDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let spot: ParkingSpot
     let navigate: () -> Void
+    @State private var street: MKLookAroundScene?
 
     var body: some View {
         let t = model.localizer
         NavigationStack {
             List {
+                if let street {
+                    // Apple's Look Around: the street can be opened and walked through.
+                    LookAroundPreview(initialScene: street)
+                        .frame(height: 210)
+                        .listRowInsets(EdgeInsets())
+                }
                 Section {
                     if let distance = model.distance(to: spot) {
                         LabeledContent(t(.spotDistance), value: t.distance(distance))
@@ -65,6 +73,9 @@ struct SpotDetailView: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .task {
+            street = try? await MKLookAroundSceneRequest(coordinate: spot.coordinate.clCoordinate).scene
+        }
     }
 
     private var phoneLink: URL? {
