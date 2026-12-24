@@ -1,0 +1,62 @@
+# Xcode project definition. Run `xcodegen` to create Honim.xcodeproj.
+name: Honim
+options:
+  bundleIdPrefix: com.danigendelman
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: true
+packages:
+  ParkingCore:
+    path: Packages/ParkingCore
+targets:
+  Honim:
+    type: application
+    platform: iOS
+    sources: [Honim]
+    dependencies:
+      - package: ParkingCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.danigendelman.honim
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: Honim/Info.plist
+      properties:
+        CFBundleDisplayName: Honim
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, he]
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocationWhenInUseUsageDescription: Your location is used to find the car parks nearest to you, navigate to them and save where you parked.
+        LSApplicationCategoryType: public.app-category.navigation
+        ITSAppUsesNonExemptEncryption: false
+  HonimUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [HonimUITests]
+    dependencies:
+      - target: Honim
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        PRODUCT_BUNDLE_IDENTIFIER: com.danigendelman.honim.uitests
+schemes:
+  Honim:
+    build:
+      targets:
+        Honim: all
+        HonimUITests: [test]
+    test:
+      targets: [HonimUITests]
