@@ -43,12 +43,26 @@ jobs:
           xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
           xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
             -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/day.xcresult \
-            -skip-testing:HonimUITests/NightTests
+            -skip-testing:HonimUITests/NightTests -skip-testing:HonimUITests/TourTests
+      - name: Record a visit to the app
+        if: always()
+        run: |
+          mkdir -p build/pictures
+          xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
+          xcrun simctl io "$UDID" recordVideo --force build/pictures/tour.mp4 &
+          RECORDER=$!
+          xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
+            -destination "id=$UDID" -derivedDataPath build -quiet \
+            -only-testing:HonimUITests/TourTests || RESULT=$?
+          kill -INT $RECORDER; wait $RECORDER || true
+          ls -lh build/pictures
+          exit ${RESULT:-0}
       - name: Run at night
         if: always()
         run: |
           xcrun simctl location "$UDID" set 32.0704,34.7737
           xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
           xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
             -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/night.xcresult \
             -only-testing:HonimUITests/NightTests
@@ -63,6 +77,7 @@ jobs:
         run: |
           cd build/pictures
           git init -q -b pictures
+          find . -size +90M -delete # GitHub refuses larger files
           git add .
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pictures

@@ -24,6 +24,7 @@ final class HonimUITests: XCTestCase {
 
     /// Needs a simulated location and an internet connection.
     func testFindsParkingNearSimulatedLocation() {
+        move(to: TelAvivDrive.points[0], speed: 0)
         for language in ["he", "en"] {
             let app = XCUIApplication()
             app.launchArguments = ["-AppleLanguages", "(\(language))", "-hasSeenOnboarding", "<true/>"]

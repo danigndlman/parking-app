@@ -141,7 +141,7 @@ struct LobbyView: View {
 
     private var map: some View {
         Map(position: $camera) {
-            if let line = preview?.line { KerbRoute(line: line, width: 9) }
+            if let line = preview?.line { RouteLine(line: line, width: 9) }
             if let place = carPlace {
                 Annotation("", coordinate: place.coordinate.clCoordinate, anchor: .center) {
                     carOnMap(heading: place.heading)

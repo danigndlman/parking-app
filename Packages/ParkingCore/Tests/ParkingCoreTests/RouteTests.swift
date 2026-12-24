@@ -50,6 +50,27 @@ final class RouteTests: XCTestCase {
         XCTAssertEqual(second.heading, 90, accuracy: 0.1)
     }
 
+    func testOnlyTheRoadAheadIsLeft() {
+        var tracker = RouteTracker(steps: endStyle)
+        let whole = tracker.pathAhead(of: tracker.update(at: Coordinate(latitude: 32, longitude: 34.8)))
+        let progress = tracker.update(at: Coordinate(latitude: 32.0051, longitude: 34.8020))
+        let ahead = tracker.pathAhead(of: progress)
+        XCTAssertEqual(ahead.first, progress.onRoad)
+        XCTAssertEqual(ahead.last, whole.last)
+        XCTAssertLessThan(ahead.count, whole.count)
+    }
+
+    func testPlaceAlongTheRoadMatchesProgress() {
+        var tracker = RouteTracker(steps: endStyle)
+        for metres in [0, 100, 600, tracker.length - 1] {
+            let place = tracker.place(at: metres)
+            let progress = tracker.update(at: place.coordinate)
+            XCTAssertEqual(progress.travelled, metres, accuracy: 0.5)
+            XCTAssertEqual(progress.heading, place.heading, accuracy: 0.1)
+        }
+        XCTAssertEqual(tracker.place(at: tracker.length + 50).coordinate.latitude, 32.005, accuracy: 0.000_01)
+    }
+
     func testNextManeuverChangesAfterTheCorner() {
         var tracker = RouteTracker(steps: endStyle)
         let progress = tracker.update(at: Coordinate(latitude: 32.0050, longitude: 34.8020))

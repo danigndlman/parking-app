@@ -49,6 +49,12 @@ final class NavigationSession {
         return following.position - tracker.maneuvers[index].position < 400 ? following : nil
     }
 
+    /// The road still to be driven; the part behind the car is not drawn.
+    var lineAhead: [CLLocationCoordinate2D]? {
+        guard let tracker, let progress else { return nil }
+        return tracker.pathAhead(of: progress).map(\.clCoordinate)
+    }
+
     var remainingTime: TimeInterval? {
         guard let route, let progress else { return nil }
         return route.travelTime * (1 - progress.fraction)
@@ -82,6 +88,9 @@ final class NavigationSession {
 
     func end() {
         routeTask?.cancel()
+        #if DEBUG
+        DemoDrive.stop()
+        #endif
         voice.stop()
         phase = .idle
         spot = nil
@@ -142,6 +151,9 @@ final class NavigationSession {
                 phase = .driving
                 routeTask = nil
                 locationChanged()
+                #if DEBUG
+                if DemoDrive.isOn, let tracker { DemoDrive.start(along: tracker, moving: location) }
+                #endif
             } catch {
                 guard !Task.isCancelled else { return }
                 routeTask = nil

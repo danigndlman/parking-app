@@ -109,6 +109,23 @@ public struct RouteTracker: Sendable {
                              onRoad: best.point)
     }
 
+    /// The part of the road that is still to be driven.
+    public func pathAhead(of progress: RouteProgress) -> [Coordinate] {
+        [progress.onRoad] + path.indices.filter { cumulative[$0] > progress.travelled }.map { path[$0] }
+    }
+
+    /// The point on the road this many metres from the start, and the way it faces.
+    public func place(at travelled: Double) -> (coordinate: Coordinate, heading: Double) {
+        guard path.count > 1 else { return (path.first ?? Coordinate(latitude: 0, longitude: 0), 0) }
+        let end = cumulative.indices.dropFirst().first { cumulative[$0] > travelled } ?? path.count - 1
+        let a = path[end - 1]
+        let b = path[end]
+        let t = min(1, max(0, (travelled - cumulative[end - 1]) / (cumulative[end] - cumulative[end - 1])))
+        return (Coordinate(latitude: a.latitude + t * (b.latitude - a.latitude),
+                           longitude: a.longitude + t * (b.longitude - a.longitude)),
+                a.bearing(to: b))
+    }
+
     // MARK: - Geometry
 
     private struct Snap {

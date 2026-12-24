@@ -15,8 +15,8 @@ struct NavigationScreen: View {
     var body: some View {
         @Bindable var session = model.navigation
         Map(position: $camera) {
-            if let line = session.route?.line {
-                KerbRoute(line: line, width: 12)
+            if let line = session.lineAhead {
+                RouteLine(line: line, width: 12)
             }
             if let spot = session.spot {
                 Annotation(spot.name, coordinate: spot.coordinate.clCoordinate, anchor: .bottom) {
@@ -262,6 +262,7 @@ struct NavigationScreen: View {
             Label(t(.navSavePark), systemImage: "car.fill")
         }
         .buttonStyle(MainActionStyle())
+        .accessibilityIdentifier("nav.savePark")
         HStack {
             Button(t(.navFull)) { session.goToNextSpot() }
             Spacer()

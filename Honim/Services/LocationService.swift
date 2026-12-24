@@ -40,6 +40,15 @@ final class LocationService: NSObject {
         manager.activityType = .other
     }
 
+    #if DEBUG
+    /// Takes the place of GPS while the demo drive runs.
+    func simulate(_ place: CLLocation) {
+        manager.stopUpdatingLocation()
+        lastCourse = place.course
+        current = place
+    }
+    #endif
+
     private func authorizationChanged(to status: CLAuthorizationStatus) {
         authorization = status
         if isAuthorized {
