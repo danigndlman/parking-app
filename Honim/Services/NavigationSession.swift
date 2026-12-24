@@ -41,6 +41,14 @@ final class NavigationSession {
         return tracker.maneuvers[index]
     }
 
+    /// The turn after the next one, shown early when it follows closely.
+    var followingManeuver: Maneuver? {
+        guard let tracker, let index = progress?.nextManeuverIndex,
+              tracker.maneuvers.indices.contains(index + 1) else { return nil }
+        let following = tracker.maneuvers[index + 1]
+        return following.position - tracker.maneuvers[index].position < 400 ? following : nil
+    }
+
     var remainingTime: TimeInterval? {
         guard let route, let progress else { return nil }
         return route.travelTime * (1 - progress.fraction)

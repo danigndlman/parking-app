@@ -37,6 +37,10 @@ final class AppModel {
     var showsTraffic: Bool {
         didSet { UserDefaults.standard.set(showsTraffic, forKey: "showsTraffic") }
     }
+    var carStyle: CarStyle {
+        didSet { UserDefaults.standard.set(carStyle.rawValue, forKey: "carStyle") }
+    }
+    let places = PlacesStore()
 
     private let parkingSearch = ParkingSearch()
     private var searchTask: Task<Void, Never>?
@@ -46,6 +50,7 @@ final class AppModel {
         let defaults = UserDefaults.standard
         voiceEnabled = defaults.object(forKey: "voiceEnabled") as? Bool ?? true
         showsTraffic = defaults.object(forKey: "showsTraffic") as? Bool ?? true
+        carStyle = defaults.string(forKey: "carStyle").flatMap(CarStyle.init(rawValue:)) ?? .sun
         navigation = NavigationSession(localizer: localizer, location: location)
         navigation.isVoiceEnabled = { [weak self] in self?.voiceEnabled ?? false }
         navigation.nextSpot = { [weak self] current in self?.markFullAndPickNext(current) }
@@ -77,6 +82,17 @@ final class AppModel {
     /// The car park shown in the main card: the chosen one, or the best one.
     var featured: ParkingSpot? {
         spots.first { $0.id == selectedID } ?? ranked.first
+    }
+
+    /// By distance, whatever order the list is shown in.
+    var nearest: ParkingSpot? {
+        centre.flatMap { ParkingRanker.rank(spots, from: $0, full: full).first }
+    }
+
+    /// Looks for parking around one of the driver's places.
+    func go(to place: Place) {
+        places.store(place, as: .destination)
+        search(.destination(name: place.name, coordinate: place.coordinate))
     }
 
     func isFull(_ spot: ParkingSpot) -> Bool { full.contains(spot.id) }

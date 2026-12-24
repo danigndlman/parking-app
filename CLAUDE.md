@@ -15,7 +15,7 @@ iPhone app that finds the nearest car park, navigates to it, and moves on to the
 - `project.yml` defines the Xcode project. Run `xcodegen`; never edit or commit `Honim.xcodeproj`.
 
 ## Navigation between screens
-- Home map is the only root. Search, list, details, my car and settings are sheets. Driving is a full-screen cover.
+- A short opening, then the lobby (`LobbyView` with `LobbyPanel`), which is the only root. Search, list, details, my car, garage and settings are sheets. Driving is a full-screen cover.
 - Start driving only after a sheet has closed (`onDismiss`); iOS drops a cover presented over a closing sheet.
 
 ## Text
@@ -26,8 +26,14 @@ iPhone app that finds the nearest car park, navigates to it, and moves on to the
 - `CurbBlue` sits behind white text. `AccentColor` is for controls and has its own dark value.
 
 ## Custom components (only these)
-- `CurbProgress`: blue and white kerb progress bar on the driving screen.
-- `MainActionStyle`: the one main button per screen. `floatingSurface`: glass on iOS 26, blur before it.
+- `LobbyPanel`: the draggable lobby panel. A system sheet cannot stay open under other sheets.
+- `StreetScene`, `Confetti`: the illustrated street, and the arrival celebration. Both respect Reduce Motion.
+- `CurbProgress`: the driver's car riding along a blue and white kerb.
+- `MainActionStyle`: the one main button per screen; yellow for going to a car park. `floatingSurface`: glass on iOS 26, blur before it.
+
+## Pictures
+- `design/make.py` draws every illustration as SVG, `design/render.js` makes PNGs and `design/export.py` puts them in `Assets.xcassets/Art`. Change the drawing, not the PNG.
+- Cars come in five colours and three views: side (lobby), top (map), rear (driving).
 
 ## Known gotchas
 - MapKit does not document whether a route step's instruction belongs to the start or the end of the step. `RouteTracker.placement` works it out from the bends in the road.

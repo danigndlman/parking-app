@@ -5,6 +5,7 @@ import SwiftUI
 struct DestinationSearchView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    let purpose: PlacePurpose
     @State private var search = DestinationSearch()
     @State private var query = ""
     @State private var isPresented = true
@@ -33,11 +34,11 @@ struct DestinationSearchView: View {
                     ProgressView()
                 } else if search.results.isEmpty {
                     ContentUnavailableView(
-                        search.hasNoResults ? t(.searchNoResults) : t(.searchEmpty),
+                        search.hasNoResults ? t(.searchNoResults) : t(emptyKey),
                         systemImage: "mappin.and.ellipse")
                 }
             }
-            .navigationTitle(t(.searchTitle))
+            .navigationTitle(t(titleKey))
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, isPresented: $isPresented,
                         placement: .navigationBarDrawer(displayMode: .always),
@@ -58,6 +59,17 @@ struct DestinationSearchView: View {
         }
     }
 
+    private var titleKey: TextKey {
+        switch purpose {
+        case .destination: return .searchTitle
+        case .home: return .placeSetHome
+        case .work: return .placeSetWork
+        case .favourite: return .placeAddFavourite
+        }
+    }
+
+    private var emptyKey: TextKey { purpose == .destination ? .searchEmpty : .searchPrompt }
+
     private func choose(_ result: MKLocalSearchCompletion) {
         isResolving = true
         Task {
@@ -67,7 +79,12 @@ struct DestinationSearchView: View {
                     failed = true
                     return
                 }
-                model.search(.destination(name: result.title, coordinate: coordinate))
+                let place = Place(name: result.title, coordinate: coordinate)
+                if purpose == .destination {
+                    model.go(to: place)
+                } else {
+                    model.places.store(place, as: purpose)
+                }
                 dismiss()
             } catch {
                 failed = true

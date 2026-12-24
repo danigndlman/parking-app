@@ -15,11 +15,15 @@ struct HonimApp: App {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding = false
+    @State private var isOpening = true
 
     var body: some View {
-        Group {
-            if hasSeenOnboarding {
-                HomeView()
+        ZStack {
+            if isOpening {
+                SplashView { withAnimation(.easeOut(duration: 0.35)) { isOpening = false } }
+                    .transition(.opacity)
+            } else if hasSeenOnboarding {
+                LobbyView()
             } else {
                 OnboardingView { hasSeenOnboarding = true }
             }

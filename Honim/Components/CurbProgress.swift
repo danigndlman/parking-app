@@ -4,18 +4,36 @@ import SwiftUI
 /// bar: the painted part is the way already driven.
 struct CurbProgress: View {
     let fraction: Double
-    private let stones = 14
+    let car: CarStyle
+    private let stones = 16
+    private let carWidth: CGFloat = 78
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            GeometryReader { geometry in
+                car.side
+                    .resizable()
+                    .scaledToFit()
+                    .flipsForRightToLeftLayoutDirection(true)
+                    .frame(width: carWidth)
+                    .padding(.leading, max(0, (geometry.size.width - carWidth) * min(1, max(0, fraction))))
+            }
+            .frame(height: 42)
+            kerb
+        }
+        .animation(.linear(duration: 0.9), value: fraction)
+        .accessibilityHidden(true)
+    }
+
+    private var kerb: some View {
         HStack(spacing: 0) {
             ForEach(0..<stones, id: \.self) { index in
                 Rectangle().fill(color(index))
             }
         }
-        .frame(height: 10)
-        .clipShape(RoundedRectangle(cornerRadius: 3))
-        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.primary.opacity(0.25)))
-        .accessibilityHidden(true)
+        .frame(height: 13)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.primary.opacity(0.2)))
     }
 
     private func color(_ index: Int) -> Color {

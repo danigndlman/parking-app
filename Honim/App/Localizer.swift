@@ -88,9 +88,11 @@ final class Localizer {
 }
 
 extension View {
-    /// Applies the chosen language and its reading direction. Sheets need it too.
+    /// Applies the chosen language, its reading direction and the app's rounded
+    /// lettering. Sheets need it too.
     func appLanguage(_ localizer: Localizer) -> some View {
-        environment(\.locale, localizer.locale)
+        fontDesign(.rounded)
+            .environment(\.locale, localizer.locale)
             .environment(\.layoutDirection, localizer.isRightToLeft ? .rightToLeft : .leftToRight)
     }
 }

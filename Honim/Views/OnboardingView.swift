@@ -9,10 +9,11 @@ struct OnboardingView: View {
         let t = model.localizer
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                StreetScene(car: model.carStyle, carWidth: 240)
+                    .frame(height: 300)
+                    .padding(.horizontal, -24)
                 Text(t(.onboardingTitle))
                     .font(.largeTitle.bold())
-                    .padding(.top, 48)
-                CurbProgress(fraction: 1)
                 point("parkingsign", t(.onboardingFindTitle), t(.onboardingFindText))
                 point("arrow.triangle.swap", t(.onboardingNextTitle), t(.onboardingNextText))
                 point("car", t(.onboardingCarTitle), t(.onboardingCarText))
@@ -20,6 +21,7 @@ struct OnboardingView: View {
             .padding(.horizontal, 24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .ignoresSafeArea(edges: .top)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 14) {
                 Text(t(.onboardingLocation))

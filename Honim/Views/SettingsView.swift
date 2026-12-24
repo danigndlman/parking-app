@@ -11,6 +11,18 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    NavigationLink {
+                        GarageView()
+                            .ignoresSafeArea(edges: .top)
+                    } label: {
+                        HStack(spacing: 14) {
+                            model.carStyle.side.resizable().scaledToFit().frame(width: 72)
+                                .accessibilityHidden(true)
+                            Text(t(.garageTitle))
+                        }
+                    }
+                }
+                Section {
                     Picker(t(.settingsLanguage), selection: language) {
                         Text(t(.settingsLanguageSystem)).tag(AppLanguage.system)
                         // Each language is written in itself, so anyone can find theirs.

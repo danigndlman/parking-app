@@ -7,7 +7,9 @@
 | Screen | What the driver sees | Where it leads | Special cases |
 |---|---|---|---|
 | Welcome | Three things the app does, why it needs location | Location question, then Home | Works without location too |
-| Home | Map, search bar, card with the nearest car park, Navigate button | All sheets, Driving | Locating, searching, nothing found, no internet, location off |
+| Opening | The driver's car pulls up to the kerb | Lobby | A tap skips it |
+| Lobby | 3D map with the driver's car; panel with greeting, search, home, work, saved places, nearest car park, other car parks, recent destinations | All sheets, Driving | Locating, searching, nothing found, no internet, location off |
+| Garage | Choice of car colour, shown on the map and while driving | Lobby | |
 | Search | Suggestions while typing | Home, around the destination | No results, no internet |
 | List | Car parks by distance or drive time; swipe to mark full | Home with that car park | |
 | Details | Distance, drive time, address, phone, website, open in Waze and others | Driving | Rows without data are hidden |

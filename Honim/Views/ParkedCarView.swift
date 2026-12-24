@@ -57,6 +57,14 @@ struct ParkedCarView: View {
     private func details(_ car: ParkedCar, _ t: Localizer) -> some View {
         List {
             Section {
+                StreetScene(car: model.carStyle, carWidth: 220)
+                    .frame(height: 210)
+                    .listRowInsets(EdgeInsets())
+                if let reminder = activeReminder(car) {
+                    countdown(from: car.parkedAt, to: reminder, t)
+                }
+            }
+            Section {
                 Map(initialPosition: .region(MKCoordinateRegion(
                     center: car.coordinate.clCoordinate, latitudinalMeters: 350, longitudinalMeters: 350))) {
                     UserAnnotation()
@@ -113,6 +121,33 @@ struct ParkedCarView: View {
                         Button(t(.commonCancel), role: .cancel) {}
                     }
             }
+        }
+    }
+
+    private func countdown(from start: Date, to end: Date, _ t: Localizer) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+            let left = max(0, end.timeIntervalSince(timeline.date))
+            let total = max(1, end.timeIntervalSince(start))
+            HStack(spacing: 18) {
+                Image(systemName: "parkingsign")
+                    .font(.largeTitle.weight(.heavy))
+                    .foregroundStyle(.tint)
+                    .frame(width: 92, height: 92)
+                    .overlay {
+                        Circle().stroke(Color("PanelFill"), lineWidth: 10)
+                        Circle()
+                            .trim(from: 0, to: min(1, left / total))
+                            .stroke(Color("CurbBlue"), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                    .padding(6)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t(.carTimeLeft)).foregroundStyle(.secondary)
+                    Text(end, style: .timer).font(.largeTitle.weight(.heavy)).monospacedDigit()
+                }
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 
