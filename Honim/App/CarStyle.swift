@@ -6,9 +6,9 @@ enum CarStyle: String, CaseIterable, Identifiable {
     case sun, coral, mint, sky, pearl
     var id: String { rawValue }
 
-    var side: Image { Image("car-side-\(rawValue)") }
-    var rear: Image { Image("car-rear-\(rawValue)") }
-    var top: Image { Image("car-top-\(rawValue)") }
+    @MainActor var side: Image { Image("car-side-\(rawValue)") }
+    @MainActor var rear: Image { Image("car-rear-\(rawValue)") }
+    @MainActor var top: Image { Image("car-top-\(rawValue)") }
 
     var nameKey: TextKey {
         switch self {
