@@ -36,10 +36,12 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID"
           xcrun simctl location "$UDID" set 32.0704,34.7737
+      - name: Install the app
+        run: xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Honim.app
       - name: Run on the simulator
+        # "[recording only]" in the commit message saves Mac minutes.
+        if: ${{ !contains(github.event.head_commit.message, '[recording only]') }}
         run: |
-          APP=build/Build/Products/Debug-iphonesimulator/Honim.app
-          xcrun simctl install "$UDID" "$APP"
           xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
           xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
             -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/day.xcresult \
@@ -49,16 +51,17 @@ jobs:
         run: |
           mkdir -p build/pictures
           xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
-          xcrun simctl io "$UDID" recordVideo --force build/pictures/tour.mp4 &
+          xcrun simctl io "$UDID" recordVideo --force build/tour-large.mp4 &
           RECORDER=$!
           xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
             -destination "id=$UDID" -derivedDataPath build -quiet \
             -only-testing:HonimUITests/TourTests || RESULT=$?
           kill -INT $RECORDER; wait $RECORDER || true
-          ls -lh build/pictures
+          avconvert --source build/tour-large.mp4 --output build/pictures/tour.mp4 --preset Preset1920x1080 --replace
+          ls -lh build/*.mp4 build/pictures
           exit ${RESULT:-0}
       - name: Run at night
-        if: always()
+        if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[recording only]') }}
         run: |
           xcrun simctl location "$UDID" set 32.0704,34.7737
           xcrun simctl ui "$UDID" appearance dark
