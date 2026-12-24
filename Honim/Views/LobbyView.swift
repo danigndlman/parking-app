@@ -15,6 +15,8 @@ struct LobbyView: View {
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var visibleCentre: Coordinate?
     @State private var mapHeading = 0.0
+    @State private var mapPitch = 0.0
+    @State private var preview: RoutePreview?
     @State private var isExpanded = false
     @State private var sheet: Sheet?
     /// iOS cannot open the driving screen until the sheet has closed.
@@ -59,6 +61,47 @@ struct LobbyView: View {
         .onChange(of: model.selectedID) {
             if model.selectedID != nil { showResults() }
         }
+        .task(id: previewKey) { await loadPreview() }
+    }
+
+    // MARK: - The way to the chosen car park
+
+    private struct PreviewKey: Equatable {
+        let spot: String?
+        let latitude: Int
+        let longitude: Int
+        let isDriving: Bool
+    }
+
+    /// Changes with the chosen car park, or after about 100 m.
+    private var previewKey: PreviewKey {
+        PreviewKey(spot: model.featured?.id,
+                   latitude: Int(((model.here?.latitude ?? 0) * 1_000).rounded()),
+                   longitude: Int(((model.here?.longitude ?? 0) * 1_000).rounded()),
+                   isDriving: model.navigation.isActive)
+    }
+
+    private func loadPreview() async {
+        guard !model.navigation.isActive, let here = model.here, let spot = model.featured else {
+            preview = nil
+            return
+        }
+        // Waits a moment, because Apple limits how often routes can be requested.
+        try? await Task.sleep(for: .milliseconds(400))
+        guard !Task.isCancelled else { return }
+        let route = try? await RouteService.route(from: here, to: spot.coordinate)
+        guard !Task.isCancelled else { return }
+        preview = route.map { RoutePreview($0, from: here) }
+    }
+
+    /// On the road when the GPS position is beside it.
+    private var carPlace: (coordinate: Coordinate, heading: Double)? {
+        guard let here = model.here else { return nil }
+        let moving = (model.location.current?.speed ?? 0) > 1.5 ? model.location.lastCourse : nil
+        if let start = preview?.start, start.onRoad.distance(to: here) < 35 {
+            return (start.onRoad, moving ?? start.heading)
+        }
+        return (here, moving ?? model.location.lastCourse ?? 0)
     }
 
     // MARK: - Screens
@@ -98,8 +141,11 @@ struct LobbyView: View {
 
     private var map: some View {
         Map(position: $camera) {
-            UserAnnotation(anchor: .center) { user in
-                carOnMap(course: user.location?.course ?? -1)
+            if let line = preview?.line { KerbRoute(line: line, width: 9) }
+            if let place = carPlace {
+                Annotation("", coordinate: place.coordinate.clCoordinate, anchor: .center) {
+                    carOnMap(heading: place.heading)
+                }
             }
             ForEach(model.ranked) { spot in
                 Annotation(spot.name, coordinate: spot.coordinate.clCoordinate, anchor: .bottom) {
@@ -119,21 +165,23 @@ struct LobbyView: View {
         .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll,
                             showsTraffic: model.showsTraffic))
         .mapControlVisibility(.hidden)
+        .onMapCameraChange(frequency: .continuous) { context in
+            mapHeading = context.camera.heading
+            mapPitch = context.camera.pitch
+        }
         .onMapCameraChange(frequency: .onEnd) { context in
             visibleCentre = Coordinate(context.camera.centerCoordinate)
-            mapHeading = context.camera.heading
         }
     }
 
-    private func carOnMap(course: Double) -> some View {
+    private func carOnMap(heading: Double) -> some View {
         ZStack {
             Circle().fill(Color.accentColor.opacity(0.18)).frame(width: 84, height: 84)
-            model.carStyle.top
-                .resizable()
-                .scaledToFit()
-                .frame(height: 76)
-                .rotationEffect(.degrees(course >= 0 ? course - mapHeading : 0))
+                .scaleEffect(y: max(0.4, cos(mapPitch * .pi / 180)))
+            CarModelView(style: model.carStyle, heading: heading - mapHeading, pitch: mapPitch)
+                .frame(width: 104, height: 104)
         }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
@@ -154,7 +202,7 @@ struct LobbyView: View {
         let middle = CLLocationCoordinate2D(
             latitude: (centre.latitude + spot.coordinate.latitude) / 2,
             longitude: (centre.longitude + spot.coordinate.longitude) / 2)
-        let distance = max(900, centre.distance(to: spot.coordinate) * 5)
+        let distance = max(900, centre.distance(to: spot.coordinate) * 6)
         withAnimation(.easeInOut(duration: 0.8)) {
             camera = .camera(MapCamera(centerCoordinate: middle, distance: distance,
                                        heading: 0, pitch: 50))

@@ -8,6 +8,19 @@ struct DrivingRoute {
     let travelTime: TimeInterval
 }
 
+/// The way to the chosen car park, shown in the lobby before setting off.
+struct RoutePreview {
+    let line: [CLLocationCoordinate2D]
+    /// Where the car stands on the road, and which way it faces.
+    let start: RouteProgress
+
+    init(_ route: DrivingRoute, from here: Coordinate) {
+        var tracker = RouteTracker(steps: route.steps)
+        line = route.line
+        start = tracker.update(at: here)
+    }
+}
+
 @MainActor
 enum RouteService {
     static func route(from origin: Coordinate, to target: Coordinate) async throws -> DrivingRoute {

@@ -6,6 +6,8 @@ struct NavigationScreen: View {
     @Environment(AppModel.self) private var model
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var isFollowing = true
+    @State private var mapHeading = 0.0
+    @State private var mapPitch = 62.0
 
     private var t: Localizer { model.localizer }
     private var session: NavigationSession { model.navigation }
@@ -14,13 +16,7 @@ struct NavigationScreen: View {
         @Bindable var session = model.navigation
         Map(position: $camera) {
             if let line = session.route?.line {
-                // Painted like the blue and white kerb.
-                MapPolyline(coordinates: line)
-                    .stroke(Color("CurbBlue"), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
-                MapPolyline(coordinates: line)
-                    .stroke(.white, style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
-                MapPolyline(coordinates: line)
-                    .stroke(Color("CurbBlue"), style: StrokeStyle(lineWidth: 12, lineJoin: .round, dash: [26, 26]))
+                KerbRoute(line: line, width: 12)
             }
             if let spot = session.spot {
                 Annotation(spot.name, coordinate: spot.coordinate.clCoordinate, anchor: .bottom) {
@@ -28,10 +24,20 @@ struct NavigationScreen: View {
                 }
                 .annotationTitles(.hidden)
             }
-            UserAnnotation(anchor: .center) { _ in
-                // Seen from behind, because the map turns with the car.
-                model.carStyle.rear.resizable().scaledToFit().frame(width: 96)
+            if !isFollowing, let place = carPlace {
+                Annotation("", coordinate: place.coordinate.clCoordinate, anchor: .center) {
+                    car(heading: place.heading)
+                }
             }
+        }
+        .onMapCameraChange(frequency: .continuous) { context in
+            mapHeading = context.camera.heading
+            mapPitch = context.camera.pitch
+        }
+        .overlay {
+            // The map moves under the car. This is smoother than moving the car
+            // on the map once a second.
+            if isFollowing, let place = carPlace { car(heading: place.heading) }
         }
         .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll,
                             showsTraffic: model.showsTraffic))
@@ -59,13 +65,27 @@ struct NavigationScreen: View {
 
     /// Keeps the driver on screen, with the road ahead pointing up.
     private func follow() {
-        guard isFollowing, let current = model.location.current else { return }
-        let onRoute = (session.progress?.distanceFromRoute ?? .infinity) < 40
-        let heading = onRoute ? session.progress?.heading ?? 0 : max(0, current.course)
-        withAnimation(.linear(duration: 0.9)) {
-            camera = .camera(MapCamera(centerCoordinate: current.coordinate,
-                                       distance: 420, heading: heading, pitch: 62))
+        guard isFollowing, let place = carPlace else { return }
+        withAnimation(.linear(duration: 0.95)) {
+            camera = .camera(MapCamera(centerCoordinate: place.coordinate.clCoordinate,
+                                       distance: 380, heading: place.heading, pitch: 62))
         }
+    }
+
+    /// On the road and facing along it, unless the driver has really left the route.
+    private var carPlace: (coordinate: Coordinate, heading: Double)? {
+        guard let current = model.location.current else { return nil }
+        if let progress = session.progress, progress.distanceFromRoute < 35 {
+            return (progress.onRoad, progress.heading)
+        }
+        return (Coordinate(current.coordinate), model.location.lastCourse ?? mapHeading)
+    }
+
+    private func car(heading: Double) -> some View {
+        CarModelView(style: model.carStyle, heading: heading - mapHeading, pitch: mapPitch)
+            .frame(width: 150, height: 150)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     // MARK: - Top: the next turn

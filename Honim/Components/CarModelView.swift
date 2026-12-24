@@ -1,0 +1,169 @@
+import SceneKit
+import SwiftUI
+
+/// The driver's car as a real 3D model on a clear background. It is seen from
+/// the same angle as the map, so it can be turned to follow the road.
+struct CarModelView: UIViewRepresentable {
+    let style: CarStyle
+    /// Direction of travel in degrees, clockwise from the top of the screen.
+    var heading: Double
+    /// The map's tilt: 0 looks straight down, 90 along the ground.
+    var pitch: Double
+
+    func makeCoordinator() -> CarScene { CarScene() }
+
+    func makeUIView(context: Context) -> SCNView {
+        let view = SCNView()
+        view.scene = context.coordinator.scene
+        view.pointOfView = context.coordinator.camera
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        view.antialiasingMode = .multisampling4X
+        view.isUserInteractionEnabled = false
+        view.isAccessibilityElement = false
+        context.coordinator.turn(to: heading, animated: false)
+        return view
+    }
+
+    func updateUIView(_ view: SCNView, context: Context) {
+        context.coordinator.paint(style)
+        context.coordinator.tilt(to: pitch)
+        context.coordinator.turn(to: heading, animated: true)
+    }
+}
+
+@MainActor
+final class CarScene {
+    let scene = SCNScene()
+    let camera = SCNNode()
+    private let car = SCNNode()
+    private let paintMaterial = SCNMaterial()
+    private var angle = 0.0
+
+    init() {
+        paintMaterial.lightingModel = .blinn
+        paintMaterial.specular.contents = UIColor(white: 0.55, alpha: 1)
+        paintMaterial.shininess = 0.6
+        for part in CarMesh.parts { car.addChildNode(node(for: part)) }
+        car.addChildNode(shadow())
+        scene.rootNode.addChildNode(car)
+
+        camera.camera = SCNCamera()
+        camera.camera?.fieldOfView = 22
+        camera.camera?.zNear = 1
+        scene.rootNode.addChildNode(camera)
+        addLight(.ambient, intensity: 620, from: SCNVector3(0, 1, 0))
+        addLight(.directional, intensity: 780, from: SCNVector3(-3, 6, 3))
+        addLight(.directional, intensity: 260, from: SCNVector3(4, 3, -4))
+    }
+
+    func paint(_ style: CarStyle) {
+        paintMaterial.diffuse.contents = style.paint
+    }
+
+    func tilt(to pitch: Double) {
+        let elevation = Float(min(90, max(6, 90 - pitch)) * .pi / 180)
+        let distance: Float = 15
+        camera.position = SCNVector3(0, 0.6 + distance * sin(elevation), distance * cos(elevation))
+        camera.eulerAngles = SCNVector3(-elevation, 0, 0)
+    }
+
+    /// Takes the short way round, so that 359° to 1° is a small turn.
+    func turn(to heading: Double, animated: Bool) {
+        var change = (heading - angle).truncatingRemainder(dividingBy: 360)
+        if change > 180 { change -= 360 }
+        if change < -180 { change += 360 }
+        angle += change
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = animated ? 0.25 : 0
+        // The model faces the viewer; at 0° it must face away, up the road.
+        car.eulerAngles = SCNVector3(0, Float(.pi - angle * .pi / 180), 0)
+        SCNTransaction.commit()
+    }
+
+    private func node(for part: CarMesh.Part) -> SCNNode {
+        let geometry = part.geometry()
+        if part.isPaint {
+            geometry.materials = [paintMaterial]
+        } else {
+            let material = SCNMaterial()
+            material.lightingModel = part.glows ? .constant : .blinn
+            material.diffuse.contents = part.uiColor
+            material.specular.contents = UIColor(white: 0.4, alpha: 1)
+            geometry.materials = [material]
+        }
+        return SCNNode(geometry: geometry)
+    }
+
+    private func shadow() -> SCNNode {
+        let size = CGSize(width: 128, height: 128)
+        let picture = UIGraphicsImageRenderer(size: size).image { context in
+            let colours = [UIColor.black.withAlphaComponent(0.5).cgColor, UIColor.clear.cgColor]
+            guard let gradient = CGGradient(colorsSpace: nil, colors: colours as CFArray,
+                                            locations: [0.3, 1]) else { return }
+            let middle = CGPoint(x: 64, y: 64)
+            context.cgContext.drawRadialGradient(gradient, startCenter: middle, startRadius: 0,
+                                                 endCenter: middle, endRadius: 64, options: [])
+        }
+        let plane = SCNPlane(width: 2.9, height: 5.4)
+        let material = SCNMaterial()
+        material.lightingModel = .constant
+        material.diffuse.contents = picture
+        material.writesToDepthBuffer = false
+        plane.materials = [material]
+        let node = SCNNode(geometry: plane)
+        node.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
+        node.position = SCNVector3(0, 0.02, 0)
+        node.renderingOrder = -1
+        return node
+    }
+
+    private func addLight(_ type: SCNLight.LightType, intensity: CGFloat, from position: SCNVector3) {
+        let node = SCNNode()
+        node.light = SCNLight()
+        node.light?.type = type
+        node.light?.intensity = intensity
+        node.position = position
+        node.look(at: SCNVector3(0, 0, 0))
+        scene.rootNode.addChildNode(node)
+    }
+}
+
+/// The car's shape, exported from `design/car.js` to `car.json`.
+enum CarMesh {
+    struct Part: Decodable {
+        let color: String
+        let isPaint: Bool
+        let glows: Bool
+        let count: Int
+        let positions: Data
+        let normals: Data
+
+        var uiColor: UIColor {
+            let value = Int(color, radix: 16) ?? 0
+            return UIColor(red: CGFloat(value >> 16 & 255) / 255, green: CGFloat(value >> 8 & 255) / 255,
+                           blue: CGFloat(value & 255) / 255, alpha: 1)
+        }
+
+        func geometry() -> SCNGeometry {
+            func source(_ data: Data, _ semantic: SCNGeometrySource.Semantic) -> SCNGeometrySource {
+                SCNGeometrySource(data: data, semantic: semantic, vectorCount: count,
+                                  usesFloatComponents: true, componentsPerVector: 3,
+                                  bytesPerComponent: 4, dataOffset: 0, dataStride: 12)
+            }
+            let order = (0..<Int32(count)).map { $0 }
+            return SCNGeometry(sources: [source(positions, .vertex), source(normals, .normal)],
+                               elements: [SCNGeometryElement(indices: order, primitiveType: .triangles)])
+        }
+    }
+
+    static let parts: [Part] = {
+        guard let url = Bundle.main.url(forResource: "car", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let parts = try? JSONDecoder().decode([Part].self, from: data) else {
+            assertionFailure("car.json is missing or damaged")
+            return []
+        }
+        return parts
+    }()
+}

@@ -39,6 +39,17 @@ final class RouteTests: XCTestCase {
         XCTAssertEqual(progress.heading, 0, accuracy: 0.1)
     }
 
+    func testCarIsMovedOntoTheRoadAndTurnsWithIt() {
+        var tracker = RouteTracker(steps: endStyle)
+        // About 9 m beside the first street, then beside the second one.
+        let first = tracker.update(at: Coordinate(latitude: 32.0025, longitude: 34.8001))
+        XCTAssertEqual(first.onRoad.longitude, 34.8, accuracy: 0.000_001)
+        XCTAssertEqual(first.onRoad.latitude, 32.0025, accuracy: 0.000_001)
+        let second = tracker.update(at: Coordinate(latitude: 32.0051, longitude: 34.8020))
+        XCTAssertEqual(second.onRoad.latitude, 32.005, accuracy: 0.000_001)
+        XCTAssertEqual(second.heading, 90, accuracy: 0.1)
+    }
+
     func testNextManeuverChangesAfterTheCorner() {
         var tracker = RouteTracker(steps: endStyle)
         let progress = tracker.update(at: Coordinate(latitude: 32.0050, longitude: 34.8020))

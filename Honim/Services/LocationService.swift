@@ -5,6 +5,8 @@ import Observation
 @MainActor
 final class LocationService: NSObject {
     private(set) var current: CLLocation?
+    /// The last direction of travel. GPS has none while the car stands still.
+    private(set) var lastCourse: Double?
     private(set) var authorization: CLAuthorizationStatus = .notDetermined
     @ObservationIgnored private let manager = CLLocationManager()
 
@@ -58,7 +60,10 @@ extension LocationService: CLLocationManagerDelegate {
     nonisolated func locationManager(_ manager: CLLocationManager,
                                      didUpdateLocations locations: [CLLocation]) {
         guard let latest = locations.last, latest.horizontalAccuracy >= 0 else { return }
-        Task { @MainActor in self.current = latest }
+        Task { @MainActor in
+            if latest.course >= 0, latest.speed > 1.5 { self.lastCourse = latest.course }
+            self.current = latest
+        }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager,

@@ -42,10 +42,22 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
           xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
-            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult
+            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/day.xcresult \
+            -skip-testing:HonimUITests/NightTests
+      - name: Run at night
+        if: always()
+        run: |
+          xcrun simctl location "$UDID" set 32.0704,34.7737
+          xcrun simctl ui "$UDID" appearance dark
+          xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
+            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/night.xcresult \
+            -only-testing:HonimUITests/NightTests
       - name: Save the pictures
         if: always()
-        run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures || true
+        run: |
+          for part in day night; do
+            xcrun xcresulttool export attachments --path build/$part.xcresult --output-path build/pictures/$part || true
+          done
       - name: Keep the pictures on their own branch
         if: always()
         run: |

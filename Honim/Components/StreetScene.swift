@@ -6,12 +6,11 @@ struct StreetScene: View {
     let car: CarStyle
     var drivesIn = false
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasArrived = false
 
     var body: some View {
-        ground
+        StudioGround()
             .overlay {
                 // Both pictures were made from the same viewpoint, so they share a frame.
                 ZStack {
@@ -32,7 +31,14 @@ struct StreetScene: View {
             }
     }
 
-    private var ground: LinearGradient {
+    private var isWaiting: Bool { drivesIn && !hasArrived && !reduceMotion }
+}
+
+/// Sky and floor behind the car, by day or by night.
+struct StudioGround: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
         let isNight = colorScheme == .dark
         let sky = isNight ? [Color(red: 0.04, green: 0.07, blue: 0.19), Color(red: 0.14, green: 0.21, blue: 0.39)]
             : [Color(red: 0.73, green: 0.87, blue: 0.96), Color(red: 0.92, green: 0.96, blue: 0.98)]
@@ -41,8 +47,6 @@ struct StreetScene: View {
                                       .init(color: floor, location: 0.462), .init(color: floor, location: 1)],
                               startPoint: .top, endPoint: .bottom)
     }
-
-    private var isWaiting: Bool { drivesIn && !hasArrived && !reduceMotion }
 }
 
 /// Paper pieces falling over the arrival picture.

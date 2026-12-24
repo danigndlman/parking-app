@@ -21,6 +21,7 @@ struct SettingsView: View {
                             Text(t(.garageTitle))
                         }
                     }
+                    .accessibilityIdentifier("settings.garage")
                 }
                 Section {
                     Picker(t(.settingsLanguage), selection: language) {

@@ -4,12 +4,22 @@ import SwiftUI
 struct GarageView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var turned = 0.0
+    @GestureState private var drag = 0.0
 
     var body: some View {
         let t = model.localizer
         VStack(spacing: 0) {
-            StreetScene(car: model.carStyle, drivesIn: true)
-                .id(model.carStyle)
+            StudioGround()
+                .overlay {
+                    CarModelView(style: model.carStyle, heading: 215 + turned + drag, pitch: 74)
+                        .frame(maxWidth: .infinity, maxHeight: 380)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+                .gesture(DragGesture()
+                    .updating($drag) { value, drag, _ in drag = value.translation.width * -0.6 }
+                    .onEnded { turned += $0.translation.width * -0.6 })
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(t(.garageTitle)).font(.title.bold())

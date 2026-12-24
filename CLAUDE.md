@@ -33,7 +33,8 @@ iPhone app that finds the nearest car park, navigates to it, and moves on to the
 
 ## Pictures
 - `design/car.js` is the 3D car. `design/render-car.js` makes the pictures in `Assets.xcassets/Art` from it. Change the model, not the PNG.
-- Cars come in five colours and four views: stage (large, lines up with `kerb`), side (buttons), top (map), rear (driving).
+- On the map, while driving and in the garage the car is live 3D: `CarModelView` (SceneKit) with the mesh in `Resources/Models/car.json`, written by `design/export-mesh.mjs`. It uses the map's tilt and heading, and the road's direction.
+- Still pictures: stage (large, lines up with `kerb`) and side (buttons), in five colours.
 
 ## Known gotchas
 - MapKit does not document whether a route step's instruction belongs to the start or the end of the step. `RouteTracker.placement` works it out from the bends in the road.

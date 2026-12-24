@@ -1,3 +1,4 @@
+import CoreLocation
 import XCTest
 
 /// Walks through the main screens in each language and keeps a picture of each.
@@ -47,15 +48,56 @@ final class HonimUITests: XCTestCase {
         }
     }
 
-    func testLobbyAtNight() {
-        XCUIDevice.shared.appearance = .dark
-        defer { XCUIDevice.shared.appearance = .light }
+    /// Moves the phone's GPS along a real street and round a corner.
+    func testCarFollowsTheRoad() {
+        let points = TelAvivDrive.points
+        move(to: points[0], speed: 0)
+        let app = launchLobby()
+        app.buttons["home.navigate"].tap()
+        XCTAssertTrue(app.buttons["nav.next"].waitForExistence(timeout: 30))
+        for (index, point) in points.enumerated() {
+            move(to: point, speed: 9)
+            usleep(900_000)
+            if [12, 24, 26, 28, 40].contains(index) { picture("6-moving-\(index)-he", app) }
+        }
+    }
+
+    /// The app is for drivers everywhere, not for one city.
+    func testFindsParkingInOtherCities() {
+        let cities = [("haifa", 32.8156, 34.9892), ("jerusalem", 31.7820, 35.2190),
+                      ("beersheba", 31.2430, 34.7930), ("eilat", 29.5560, 34.9520),
+                      ("london", 51.5136, -0.1365)]
+        for (name, latitude, longitude) in cities {
+            move(to: (latitude, longitude, 0), speed: 0)
+            let app = launchLobby()
+            sleep(4)
+            picture("7-\(name)-he", app)
+            app.terminate()
+        }
+    }
+
+    func testGarage() {
+        let app = launchLobby()
+        app.buttons["home.settings"].tap()
+        XCTAssertTrue(app.buttons["settings.garage"].waitForExistence(timeout: 10))
+        app.buttons["settings.garage"].tap()
+        sleep(3)
+        picture("8-garage-he", app)
+    }
+
+    private func launchLobby() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>"]
         app.launch()
         XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
-        sleep(5)
-        picture("5-night-he", app)
+        return app
+    }
+
+    private func move(to point: (latitude: Double, longitude: Double, course: Double), speed: Double) {
+        let place = CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude)
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(
+            coordinate: place, altitude: 20, horizontalAccuracy: 5, verticalAccuracy: 5,
+            course: point.course, speed: speed, timestamp: Date()))
     }
 
     private func picture(_ name: String, _ app: XCUIApplication) {

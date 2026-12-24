@@ -29,6 +29,8 @@ public struct RouteProgress: Sendable, Equatable {
     public let distanceToManeuver: Double
     /// Direction of the road at the driver's position, in degrees.
     public let heading: Double
+    /// The driver's position moved onto the road.
+    public let onRoad: Coordinate
 
     public var fraction: Double {
         let total = travelled + remaining
@@ -93,7 +95,7 @@ public struct RouteTracker: Sendable {
             best = nearby
         } else {
             best = nearestPoint(to: location, between: -1, and: .infinity)
-                ?? Snap(travelled: 0, offset: .infinity, heading: 0)
+                ?? Snap(travelled: 0, offset: .infinity, heading: 0, point: location)
         }
         lastTravelled = best.travelled
         let next = maneuvers.firstIndex { $0.position > best.travelled + 5 }
@@ -103,7 +105,8 @@ public struct RouteTracker: Sendable {
                              distanceFromRoute: best.offset,
                              nextManeuverIndex: next,
                              distanceToManeuver: max(0, target - best.travelled),
-                             heading: best.heading)
+                             heading: best.heading,
+                             onRoad: best.point)
     }
 
     // MARK: - Geometry
@@ -112,13 +115,14 @@ public struct RouteTracker: Sendable {
         let travelled: Double
         let offset: Double
         let heading: Double
+        let point: Coordinate
     }
 
     private func nearestPoint(to location: Coordinate, between low: Double,
                               and high: Double) -> Snap? {
         guard path.count > 1 else {
             return path.first.map {
-                Snap(travelled: 0, offset: $0.distance(to: location), heading: 0)
+                Snap(travelled: 0, offset: $0.distance(to: location), heading: 0, point: $0)
             }
         }
         // Flat projection around the driver: accurate to centimetres at this scale.
@@ -142,7 +146,10 @@ public struct RouteTracker: Sendable {
             if offset < (best?.offset ?? .infinity) {
                 let along = cumulative[i] + t * (cumulative[i + 1] - cumulative[i])
                 best = Snap(travelled: along, offset: offset,
-                            heading: path[i].bearing(to: path[i + 1]))
+                            heading: path[i].bearing(to: path[i + 1]),
+                            point: Coordinate(
+                                latitude: path[i].latitude + t * (path[i + 1].latitude - path[i].latitude),
+                                longitude: path[i].longitude + t * (path[i + 1].longitude - path[i].longitude)))
             }
         }
         return best
