@@ -7,6 +7,10 @@ on:
 permissions:
   contents: write # the pictures are kept on the `pictures` branch
 
+concurrency: # Mac minutes are limited, so a new push replaces the build before it
+  group: build
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-26
@@ -31,7 +35,7 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID"
-          xcrun simctl location "$UDID" set 32.0755,34.7752
+          xcrun simctl location "$UDID" set 32.0704,34.7737
       - name: Run on the simulator
         run: |
           APP=build/Build/Products/Debug-iphonesimulator/Honim.app

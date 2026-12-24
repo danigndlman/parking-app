@@ -17,6 +17,7 @@ final class HonimUITests: XCTestCase {
 
         let start = app.buttons["onboarding.continue"]
         XCTAssertTrue(start.waitForExistence(timeout: 20))
+        sleep(2)
         picture("1-welcome-\(language)", app)
     }
 

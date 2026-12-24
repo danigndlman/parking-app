@@ -36,11 +36,11 @@ struct ParkedCarView: View {
     }
 
     private func empty(_ t: Localizer) -> some View {
-        ContentUnavailableView {
-            Label(t(.carEmptyTitle), systemImage: "car")
-        } description: {
-            Text(t(.carEmptyText))
-        } actions: {
+        VStack(alignment: .leading, spacing: 10) {
+            StreetScene(car: model.carStyle)
+                .clipShape(RoundedRectangle(cornerRadius: 26))
+            Text(t(.carEmptyTitle)).font(.title.bold()).padding(.top, 10)
+            Text(t(.carEmptyText)).foregroundStyle(.secondary)
             Button(t(.homeSaveHere)) {
                 if let here = model.here {
                     model.car.park(at: here, placeName: nil)
@@ -49,9 +49,11 @@ struct ParkedCarView: View {
                     hasNoLocation = true
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(MainActionStyle())
             .accessibilityIdentifier("car.save")
+            .padding(.top, 10)
         }
+        .padding(20)
     }
 
     private func details(_ car: ParkedCar, _ t: Localizer) -> some View {
