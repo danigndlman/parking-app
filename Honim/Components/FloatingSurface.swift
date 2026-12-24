@@ -12,23 +12,18 @@ extension View {
     }
 }
 
-/// A large raised button for the one main action on a screen. It sinks when pressed.
+/// A large button for the one main action on a screen.
 struct MainActionStyle: ButtonStyle {
     enum Tone { case blue, sun }
     var tone: Tone = .blue
-    var fillsWidth = true
 
     func makeBody(configuration: Configuration) -> some View {
-        let depth: CGFloat = 5
-        let shape = RoundedRectangle(cornerRadius: 19)
         configuration.label
-            .font(.title3.weight(.heavy))
+            .font(.title3.bold())
             .foregroundStyle(tone == .sun ? Color("Ink") : .white)
-            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 56)
-            .background(Color(tone == .sun ? "Sun" : "CurbBlue"), in: shape)
-            .offset(y: configuration.isPressed ? depth : 0)
-            .background(shape.fill(Color(tone == .sun ? "SunShade" : "CurbShade")).offset(y: depth))
-            .padding(.bottom, depth)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(Color(tone == .sun ? "Sun" : "CurbBlue"), in: RoundedRectangle(cornerRadius: 18))
+            .brightness(configuration.isPressed ? -0.07 : 0)
             .contentShape(Rectangle())
             .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in pressed }
     }

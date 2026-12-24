@@ -27,13 +27,13 @@ iPhone app that finds the nearest car park, navigates to it, and moves on to the
 
 ## Custom components (only these)
 - `LobbyPanel`: the draggable lobby panel. A system sheet cannot stay open under other sheets.
-- `StreetScene`, `Confetti`: the illustrated street, and the arrival celebration. Both respect Reduce Motion.
-- `CurbProgress`: the driver's car riding along a blue and white kerb.
+- `StreetScene`, `Confetti`: the car beside a blue and white kerb, and the arrival celebration. Both respect Reduce Motion.
+- `ParkingPin`: a car park on the map, with its drive time. The route line is painted like the kerb.
 - `MainActionStyle`: the one main button per screen; yellow for going to a car park. `floatingSurface`: glass on iOS 26, blur before it.
 
 ## Pictures
-- `design/make.py` draws every illustration as SVG, `design/render.js` makes PNGs and `design/export.py` puts them in `Assets.xcassets/Art`. Change the drawing, not the PNG.
-- Cars come in five colours and three views: side (lobby), top (map), rear (driving).
+- `design/car.js` is the 3D car. `design/render-car.js` makes the pictures in `Assets.xcassets/Art` from it. Change the model, not the PNG.
+- Cars come in five colours and four views: stage (large, lines up with `kerb`), side (buttons), top (map), rear (driving).
 
 ## Known gotchas
 - MapKit does not document whether a route step's instruction belongs to the start or the end of the step. `RouteTracker.placement` works it out from the bends in the road.

@@ -39,11 +39,22 @@ final class HonimUITests: XCTestCase {
 
             XCTAssertTrue(app.buttons["home.car"].waitForExistence(timeout: 10))
             app.buttons["home.car"].tap()
-            sleep(2)
+            if app.buttons["car.save"].waitForExistence(timeout: 5) { app.buttons["car.save"].tap() }
+            sleep(3)
             picture("4-car-\(language)", app)
-            app.swipeDown(velocity: .fast)
             app.terminate()
         }
+    }
+
+    func testLobbyAtNight() {
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = .light }
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>"]
+        app.launch()
+        XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
+        sleep(5)
+        picture("5-night-he", app)
     }
 
     private func picture(_ name: String, _ app: XCUIApplication) {

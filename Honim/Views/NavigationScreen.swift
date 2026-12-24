@@ -14,20 +14,23 @@ struct NavigationScreen: View {
         @Bindable var session = model.navigation
         Map(position: $camera) {
             if let line = session.route?.line {
+                // Painted like the blue and white kerb.
                 MapPolyline(coordinates: line)
-                    .stroke(.white, style: StrokeStyle(lineWidth: 17, lineCap: .round, lineJoin: .round))
+                    .stroke(Color("CurbBlue"), style: StrokeStyle(lineWidth: 18, lineCap: .round, lineJoin: .round))
                 MapPolyline(coordinates: line)
-                    .stroke(Color("CurbBlue"), style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
+                    .stroke(.white, style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
+                MapPolyline(coordinates: line)
+                    .stroke(Color("CurbBlue"), style: StrokeStyle(lineWidth: 12, lineJoin: .round, dash: [26, 26]))
             }
             if let spot = session.spot {
                 Annotation(spot.name, coordinate: spot.coordinate.clCoordinate, anchor: .bottom) {
-                    Image("pin-best").resizable().scaledToFit().frame(height: 92)
+                    ParkingPin(text: spot.name, isChosen: true)
                 }
                 .annotationTitles(.hidden)
             }
             UserAnnotation(anchor: .center) { _ in
                 // Seen from behind, because the map turns with the car.
-                model.carStyle.rear.resizable().scaledToFit().frame(width: 92)
+                model.carStyle.rear.resizable().scaledToFit().frame(width: 96)
             }
         }
         .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll,
@@ -36,7 +39,7 @@ struct NavigationScreen: View {
         .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in isFollowing = false })
         .overlay {
             if session.phase == .arrived {
-                StreetScene(car: model.carStyle, carWidth: 290, drivesIn: true)
+                StreetScene(car: model.carStyle, drivesIn: true)
                     .overlay(Confetti())
                     .ignoresSafeArea(edges: .top)
                     .transition(.opacity)
@@ -103,7 +106,7 @@ struct NavigationScreen: View {
                 }
             }
             .foregroundStyle(.white)
-            .background(Color("CurbBlue").gradient)
+            .background(Color("CurbBlue"))
             .clipShape(RoundedRectangle(cornerRadius: 28))
             .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
             .padding(.horizontal, 12)
@@ -174,43 +177,56 @@ struct NavigationScreen: View {
         }
         .frame(width: 72, height: 72)
         .background(Color("Panel"), in: Circle())
-        .overlay(Circle().strokeBorder(Color("CurbBlue"), lineWidth: 5))
         .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
         .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
     private var driving: some View {
-        Text(session.spot?.name ?? "").font(.headline).lineLimit(1)
-        if let progress = session.progress, let time = session.remainingTime {
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Text(t.minutes(time)).font(.title.bold())
-                Text(t.distance(progress.remaining))
-                Text(t(.navArrival, t.time(Date().addingTimeInterval(time))))
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                if let progress = session.progress, let time = session.remainingTime {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(t.minutes(time)).font(.title.bold())
+                        Text(t.distance(progress.remaining)).font(.headline)
+                    }
+                    Text(t(.navArrival, t.time(Date().addingTimeInterval(time))))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .accessibilityElement(children: .combine)
-            CurbProgress(fraction: progress.fraction, car: model.carStyle)
+            Spacer(minLength: 0)
+            Button {
+                model.voiceEnabled.toggle()
+                if !model.voiceEnabled { session.stopSpeaking() }
+            } label: {
+                roundIcon(model.voiceEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill",
+                          Color.primary, Color("PanelFill"))
+            }
+            .accessibilityLabel(model.voiceEnabled ? t(.navMute) : t(.navUnmute))
+            Button { session.end() } label: { roundIcon("xmark", .white, .red) }
+                .accessibilityLabel(t(.navEnd))
+                .accessibilityIdentifier("nav.end")
         }
+        .buttonStyle(.plain)
         Button { session.goToNextSpot() } label: {
             Label(t(.navFull), systemImage: "arrow.triangle.swap")
         }
         .buttonStyle(MainActionStyle(tone: .sun))
         .accessibilityIdentifier("nav.next")
-        HStack {
-            Button {
-                model.voiceEnabled.toggle()
-                if !model.voiceEnabled { session.stopSpeaking() }
-            } label: {
-                Label(model.voiceEnabled ? t(.navMute) : t(.navUnmute),
-                      systemImage: model.voiceEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
-            }
-            Spacer()
-            endButton
-        }
-        .frame(minHeight: 44)
+    }
+
+    private func roundIcon(_ symbol: String, _ colour: Color, _ fill: Color) -> some View {
+        Image(systemName: symbol)
+            .font(.title3.bold())
+            .foregroundStyle(colour)
+            .frame(width: 54, height: 54)
+            .background(fill, in: Circle())
+            .contentShape(Circle())
     }
 
     @ViewBuilder

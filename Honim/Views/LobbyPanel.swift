@@ -75,8 +75,8 @@ struct LobbyPanel: View {
             }
             .font(.title3.weight(.medium))
             .padding(.horizontal, 18)
-            .frame(minHeight: 58)
-            .background(Color("PanelFill"), in: RoundedRectangle(cornerRadius: 20))
+            .frame(minHeight: 56)
+            .background(Color("PanelFill"), in: Capsule())
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -140,9 +140,8 @@ struct LobbyPanel: View {
         Button(action: action) {
             HStack(spacing: 9) {
                 Image(systemName: symbol)
-                    .foregroundStyle(.white)
-                    .frame(width: 38, height: 38)
-                    .background(color, in: RoundedRectangle(cornerRadius: 13))
+                    .foregroundStyle(color)
+                    .frame(width: 26)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title).font(.subheadline.bold())
                     if let detail {
@@ -153,9 +152,10 @@ struct LobbyPanel: View {
                 .frame(maxWidth: 110, alignment: .leading)
                 .fixedSize(horizontal: true, vertical: false)
             }
-            .padding(9)
-            .background(Color("PanelFill"), in: RoundedRectangle(cornerRadius: 18))
-            .contentShape(Rectangle())
+            .padding(.horizontal, 14)
+            .frame(minHeight: 50)
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.12), lineWidth: 1.5))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -184,39 +184,35 @@ struct LobbyPanel: View {
     }
 
     private func hero(_ spot: ParkingSpot) -> some View {
-        StreetScene(car: model.carStyle, carWidth: 170, carAlignment: .bottomLeading)
-            .frame(height: 210)
-            .overlay {
-                LinearGradient(stops: [.init(color: Color("Ink").opacity(0.85), location: 0),
-                                       .init(color: Color("Ink").opacity(0.6), location: 0.45),
-                                       .init(color: .clear, location: 0.75)],
-                               startPoint: .top, endPoint: .bottom)
-            }
-            .overlay(alignment: .topLeading) {
+        VStack(spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(heroTitle(spot)).font(.subheadline)
-                    Text(spot.name).font(.title2.bold()).lineLimit(1)
-                    SpotFacts(spot: spot)
+                    Text(spot.name).font(.title2.bold()).lineLimit(2)
+                    SpotFacts(spot: spot, showsDriveTime: false)
                 }
-                .foregroundStyle(.white)
-                .padding(16)
+                Spacer(minLength: 0)
+                if let time = model.driveTimes[spot.id] {
+                    Text(t.minutes(time)).font(.title.bold()).monospacedDigit()
+                        .accessibilityLabel(t(.spotDriveTime) + ", " + t.minutes(time))
+                }
             }
+            .padding(.horizontal, 8)
+            .padding(.top, 6)
             .contentShape(Rectangle())
             .onTapGesture { sheet = .spot(spot) }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityHint(t(.homeDetails))
             .accessibilityIdentifier("home.featured")
-            .overlay(alignment: .bottomTrailing) {
-                Button { navigate(spot) } label: {
-                    Text(t(.lobbyGo)).padding(.horizontal, 24)
-                }
-                .buttonStyle(MainActionStyle(tone: .sun, fillsWidth: false))
+            Button(t(.lobbyGo)) { navigate(spot) }
+                .buttonStyle(MainActionStyle(tone: .sun))
                 .accessibilityLabel(t(.homeNavigate))
                 .accessibilityIdentifier("home.navigate")
-                .padding(16)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 26))
+        }
+        .foregroundStyle(.white)
+        .padding(10)
+        .background(Color("CurbBlue"), in: RoundedRectangle(cornerRadius: 26))
     }
 
     private func heroTitle(_ spot: ParkingSpot) -> String {
@@ -226,19 +222,12 @@ struct LobbyPanel: View {
     }
 
     private func waiting(_ text: String) -> some View {
-        StreetScene(car: model.carStyle, carWidth: 170, carAlignment: .bottomLeading)
-            .frame(height: 210)
-            .overlay(alignment: .top) {
-                HStack(spacing: 10) {
-                    ProgressView().tint(.white)
-                    Text(text).font(.headline).foregroundStyle(.white)
-                }
-                .padding(.horizontal, 18)
-                .frame(minHeight: 46)
-                .background(Color("Ink").opacity(0.8), in: Capsule())
-                .padding(16)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 26))
+        HStack(spacing: 12) {
+            ProgressView().tint(.white)
+            Text(text).font(.headline).foregroundStyle(.white)
+        }
+        .frame(maxWidth: .infinity, minHeight: 150)
+        .background(Color("CurbBlue"), in: RoundedRectangle(cornerRadius: 26))
     }
 
     private func message(_ title: String, _ text: String, button: String,
@@ -263,33 +252,38 @@ struct LobbyPanel: View {
                 Spacer()
                 Button(t(.lobbySeeAll)) { sheet = .list }.accessibilityIdentifier("home.list")
             }
-            ScrollView(.horizontal) {
-                HStack(spacing: 12) {
-                    ForEach(spots) { card($0) }
+            VStack(spacing: 0) {
+                ForEach(spots) { spot in
+                    row(spot)
+                    if spot.id != spots.last?.id { Divider().padding(.leading, 54) }
                 }
-                .padding(.horizontal, 18)
             }
-            .scrollIndicators(.hidden)
-            .padding(.horizontal, -18)
         }
     }
 
-    private func card(_ spot: ParkingSpot) -> some View {
-        Button { model.selectedID = spot.id } label: {
-            HStack(spacing: 10) {
-                Image(model.isFull(spot) ? "pin-full" : "pin-lot")
-                    .resizable().scaledToFit().frame(width: 36)
+    private func row(_ spot: ParkingSpot) -> some View {
+        Button {
+            model.selectedID = spot.id
+            setExpanded(false)
+        } label: {
+            HStack(spacing: 14) {
+                Text(verbatim: "P")
+                    .font(.title3.bold())
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(model.isFull(spot) ? .gray : Color("CurbBlue"),
+                                in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(spot.name).font(.subheadline.bold()).lineLimit(2)
-                    SpotFacts(spot: spot).foregroundStyle(.secondary)
+                    Text(spot.name).font(.headline).lineLimit(1)
+                    SpotFacts(spot: spot, showsDriveTime: false).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
+                if let time = model.driveTimes[spot.id] {
+                    Text(t.minutes(time)).font(.headline).monospacedDigit()
+                }
             }
-            .multilineTextAlignment(.leading)
-            .padding(12)
-            .frame(width: 220)
-            .frame(minHeight: 78)
-            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Color.primary.opacity(0.13), lineWidth: 1.5))
+            .frame(minHeight: 64)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -325,11 +319,12 @@ struct LobbyPanel: View {
 struct SpotFacts: View {
     @Environment(AppModel.self) private var model
     let spot: ParkingSpot
+    var showsDriveTime = true
 
     var body: some View {
         let t = model.localizer
         HStack(spacing: 14) {
-            if let time = model.driveTimes[spot.id] {
+            if showsDriveTime, let time = model.driveTimes[spot.id] {
                 Label(t.minutes(time), systemImage: "car.fill")
                     .accessibilityLabel(t(.spotDriveTime) + ", " + t.minutes(time))
             }

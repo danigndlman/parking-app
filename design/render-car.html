@@ -1,0 +1,11 @@
+<canvas id=c></canvas><script type="module">
+import {THREE,COLORS,makeCar,light,shadow,Stage} from './car.js';
+const c=document.getElementById('c');
+window.shot=(kind,color,w,h)=>{c.style.width=w+'px';c.style.height=h+'px';const s=window.st??=new Stage(c);s.renderer.setPixelRatio(1);s.renderer.setSize(w,h,false);
+ s.set(color,kind=='scene-night',kind!='rear'&&kind!='top'&&kind!='side'&&kind.startsWith('scene'));
+ if(kind.startsWith('scene')){s.car.visible=false;s.turn.children.filter(o=>o.material?.map).forEach(o=>o.visible=false)}
+ const cam=new THREE.PerspectiveCamera(24,w/h,.1,200);
+ if(kind=='rear'){cam.position.set(0,7.2,-9.5);cam.lookAt(0,.6,0)}
+ else if(kind=='top'){cam.up.set(0,0,1);cam.position.set(0,14,0);cam.lookAt(0,0,0)}
+ else{s.turn.rotation.y=-.72;cam.position.set(0,3.1,11.5);cam.lookAt(0,.62,0)}
+ s.renderer.render(s.scene,cam);return c.toDataURL('image/png')};window.ok=1</script>

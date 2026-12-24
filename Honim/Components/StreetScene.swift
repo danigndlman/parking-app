@@ -1,35 +1,45 @@
 import SwiftUI
 
-/// The illustrated street with the driver's car beside the kerb. Day or night
-/// follows the phone's appearance.
+/// The driver's car beside a blue and white kerb. Day or night follows the
+/// phone's appearance.
 struct StreetScene: View {
     let car: CarStyle
-    var carWidth: CGFloat = 270
-    var carAlignment: Alignment = .bottom
     var drivesIn = false
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasArrived = false
 
     var body: some View {
-        Color.clear
-            .overlay(alignment: .bottom) {
-                Image("scene").resizable().scaledToFill()
-            }
-            .overlay(alignment: carAlignment) {
-                car.side
-                    .resizable()
-                    .scaledToFit()
-                    .flipsForRightToLeftLayoutDirection(true)
-                    .frame(width: carWidth)
-                    .padding(.horizontal, 10)
-                    .offset(x: isWaiting ? -420 : 0)
+        ground
+            .overlay {
+                // Both pictures were made from the same viewpoint, so they share a frame.
+                ZStack {
+                    Image("kerb").resizable()
+                    car.stage.resizable()
+                        // Along the kerb, from its far end.
+                        .scaleEffect(isWaiting ? 0.55 : 1)
+                        .offset(x: isWaiting ? 420 : 0, y: isWaiting ? -110 : 0)
+                }
+                .aspectRatio(1.29, contentMode: .fit)
+                .fixedSize(horizontal: false, vertical: true)
+                .environment(\.layoutDirection, .leftToRight)
             }
             .clipped()
             .accessibilityHidden(true)
             .onAppear {
-                withAnimation(.spring(duration: 1.1, bounce: 0.18)) { hasArrived = true }
+                withAnimation(.easeOut(duration: 1.1)) { hasArrived = true }
             }
+    }
+
+    private var ground: LinearGradient {
+        let isNight = colorScheme == .dark
+        let sky = isNight ? [Color(red: 0.04, green: 0.07, blue: 0.19), Color(red: 0.14, green: 0.21, blue: 0.39)]
+            : [Color(red: 0.73, green: 0.87, blue: 0.96), Color(red: 0.92, green: 0.96, blue: 0.98)]
+        let floor = isNight ? Color(red: 0.11, green: 0.15, blue: 0.26) : Color(red: 0.84, green: 0.87, blue: 0.88)
+        return LinearGradient(stops: [.init(color: sky[0], location: 0), .init(color: sky[1], location: 0.46),
+                                      .init(color: floor, location: 0.462), .init(color: floor, location: 1)],
+                              startPoint: .top, endPoint: .bottom)
     }
 
     private var isWaiting: Bool { drivesIn && !hasArrived && !reduceMotion }

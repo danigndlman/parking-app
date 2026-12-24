@@ -57,7 +57,7 @@ struct ParkedCarView: View {
     private func details(_ car: ParkedCar, _ t: Localizer) -> some View {
         List {
             Section {
-                StreetScene(car: model.carStyle, carWidth: 220)
+                StreetScene(car: model.carStyle)
                     .frame(height: 210)
                     .listRowInsets(EdgeInsets())
                 if let reminder = activeReminder(car) {

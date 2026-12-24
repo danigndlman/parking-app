@@ -127,11 +127,11 @@ struct LobbyView: View {
 
     private func carOnMap(course: Double) -> some View {
         ZStack {
-            Circle().fill(Color.accentColor.opacity(0.2)).frame(width: 92, height: 92)
+            Circle().fill(Color.accentColor.opacity(0.18)).frame(width: 84, height: 84)
             model.carStyle.top
                 .resizable()
                 .scaledToFit()
-                .frame(height: 70)
+                .frame(height: 76)
                 .rotationEffect(.degrees(course >= 0 ? course - mapHeading : 0))
         }
         .accessibilityHidden(true)
@@ -139,12 +139,9 @@ struct LobbyView: View {
 
     private func pin(_ spot: ParkingSpot) -> some View {
         let isFeatured = spot.id == model.featured?.id
-        let name = model.isFull(spot) ? "pin-full" : isFeatured ? "pin-best" : "pin-lot"
         return Button { model.selectedID = spot.id } label: {
-            Image(name)
-                .resizable()
-                .scaledToFit()
-                .frame(height: isFeatured ? 82 : 52)
+            ParkingPin(text: model.driveTimes[spot.id].map { t.minutes($0) },
+                       isChosen: isFeatured, isFull: model.isFull(spot))
         }
         .buttonStyle(.plain)
         .animation(.spring(duration: 0.4, bounce: 0.4), value: isFeatured)
@@ -214,7 +211,7 @@ struct LobbyView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .floatingSurface(cornerRadius: 20)
+        .floatingSurface(cornerRadius: 28)
         .accessibilityLabel(name)
     }
 

@@ -9,7 +9,7 @@ struct OnboardingView: View {
         let t = model.localizer
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                StreetScene(car: model.carStyle, carWidth: 240)
+                StreetScene(car: model.carStyle)
                     .frame(height: 300)
                     .padding(.horizontal, -24)
                 Text(t(.onboardingTitle))
