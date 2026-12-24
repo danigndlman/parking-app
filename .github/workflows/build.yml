@@ -51,13 +51,13 @@ jobs:
         run: |
           mkdir -p build/pictures
           xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
-          xcrun simctl io "$UDID" recordVideo --force build/tour-large.mp4 &
+          xcrun simctl io "$UDID" recordVideo --force build/tour.mp4 &
           RECORDER=$!
           xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
             -destination "id=$UDID" -derivedDataPath build -quiet \
             -only-testing:HonimUITests/TourTests || RESULT=$?
           kill -INT $RECORDER; wait $RECORDER || true
-          avconvert --source build/tour-large.mp4 --output build/pictures/tour.mp4 --preset Preset1920x1080 --replace
+          split -b 45m build/tour.mp4 build/pictures/tour.mp4. # GitHub refuses files over 100 MB; join with cat
           ls -lh build/*.mp4 build/pictures
           exit ${RESULT:-0}
       - name: Run at night
@@ -80,7 +80,6 @@ jobs:
         run: |
           cd build/pictures
           git init -q -b pictures
-          find . -size +90M -delete # GitHub refuses larger files
           git add .
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pictures

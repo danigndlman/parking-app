@@ -37,7 +37,7 @@ iPhone app that finds the nearest car park, navigates to it, and moves on to the
 - Still pictures: stage (large, lines up with `kerb`) and side (buttons), in five colours.
 
 ## Recording
-- `-demoDrive YES` (debug builds only) makes the app drive its own route. `TourTests` uses it, and the build saves `tour.mp4` on the `pictures` branch.
+- `-demoDrive YES` (debug builds only) makes the app drive its own route. `TourTests` uses it, and the build saves `tour.mp4.*` on the `pictures` branch (join the parts with `cat`). `[recording only]` in the commit message skips the other screen tests.
 
 ## Known gotchas
 - MapKit does not document whether a route step's instruction belongs to the start or the end of the step. `RouteTracker.placement` works it out from the bends in the road.
