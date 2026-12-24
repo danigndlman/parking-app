@@ -28,10 +28,19 @@ final class HonimUITests: XCTestCase {
             app.launch()
 
             XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
-            picture("2-nearest-\(language)", app)
+            sleep(4)
+            picture("2-lobby-\(language)", app)
 
-            app.buttons["home.list"].tap()
-            picture("3-list-\(language)", app)
+            app.buttons["home.navigate"].tap()
+            XCTAssertTrue(app.buttons["nav.end"].waitForExistence(timeout: 30))
+            sleep(6)
+            picture("3-driving-\(language)", app)
+            app.buttons["nav.end"].tap()
+
+            XCTAssertTrue(app.buttons["home.car"].waitForExistence(timeout: 10))
+            app.buttons["home.car"].tap()
+            sleep(2)
+            picture("4-car-\(language)", app)
             app.swipeDown(velocity: .fast)
             app.terminate()
         }

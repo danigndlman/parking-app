@@ -17,6 +17,10 @@ jobs:
         run: swift test --package-path Packages/ParkingCore
       - name: Create the Xcode project
         run: brew install xcodegen && xcodegen
+      - name: Build
+        run: |
+          xcodebuild build-for-testing -project Honim.xcodeproj -scheme Honim \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
       - name: Pick a simulator in central Tel Aviv
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -28,17 +32,13 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID"
           xcrun simctl location "$UDID" set 32.0755,34.7752
-      - name: Build
-        run: |
-          xcodebuild build-for-testing -project Honim.xcodeproj -scheme Honim \
-            -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO
       - name: Run on the simulator
         run: |
           APP=build/Build/Products/Debug-iphonesimulator/Honim.app
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
           xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
-            -destination "id=$UDID" -derivedDataPath build -resultBundlePath build/result.xcresult
+            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult
       - name: Save the pictures
         if: always()
         run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures || true
