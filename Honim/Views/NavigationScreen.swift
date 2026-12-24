@@ -7,7 +7,7 @@ struct NavigationScreen: View {
     @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var isFollowing = true
     @State private var mapHeading = 0.0
-    @State private var mapPitch = 66.0
+    @State private var mapPitch = 56.0
 
     private var t: Localizer { model.localizer }
     private var session: NavigationSession { model.navigation }
@@ -59,6 +59,11 @@ struct NavigationScreen: View {
         .safeAreaInset(edge: .top, spacing: 0) { banner }
         .safeAreaInset(edge: .bottom, spacing: 0) { panel }
         .onAppear { follow(animated: false) }
+        .task {
+            // The map drops a camera set before it is on screen, and a parked car sends no updates.
+            try? await Task.sleep(for: .milliseconds(500))
+            follow()
+        }
         .onChange(of: session.progress) { follow() }
         .onChange(of: session.spot) { isFollowing = true }
         .alert(t(.navNoMore), isPresented: $session.ranOutOfSpots) {
@@ -71,7 +76,7 @@ struct NavigationScreen: View {
         guard isFollowing, let place = carPlace else { return }
         withAnimation(animated ? .linear(duration: 0.95) : nil) {
             camera = .camera(MapCamera(centerCoordinate: place.coordinate.clCoordinate,
-                                       distance: 330, heading: place.heading, pitch: 66))
+                                       distance: 340, heading: place.heading, pitch: 56))
         }
     }
 

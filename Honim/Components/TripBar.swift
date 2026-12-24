@@ -20,7 +20,7 @@ struct TripBar: View {
                 car.side.resizable().scaledToFit()
                     .scaleEffect(x: direction == .rightToLeft ? 1 : -1)
                     .frame(width: carWidth)
-                    .offset(x: direction == .rightToLeft ? -place : place, y: -5)
+                    .offset(x: place, y: -5) // SwiftUI mirrors this in Hebrew
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
         }

@@ -195,7 +195,7 @@ struct LobbyPanel: View {
                 Spacer(minLength: 0)
                 if let time = model.driveTimes[spot.id] {
                     Text(t.minutes(time))
-                        .font(.system(size: 34, weight: .heavy, design: .rounded))
+                        .font(.system(size: 30, weight: .heavy, design: .rounded))
                         .monospacedDigit()
                         .lineLimit(1)
                         .fixedSize()

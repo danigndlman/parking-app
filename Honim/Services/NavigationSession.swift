@@ -52,7 +52,9 @@ final class NavigationSession {
     /// The road still to be driven; the part behind the car is not drawn.
     var lineAhead: [CLLocationCoordinate2D]? {
         guard let tracker, let progress else { return nil }
-        return tracker.pathAhead(of: progress).map(\.clCoordinate)
+        // Starts just behind the car, which reaches its new place a moment after the line does.
+        let behind = tracker.place(at: max(0, progress.travelled - 14)).coordinate
+        return ([behind] + tracker.pathAhead(of: progress)).map(\.clCoordinate)
     }
 
     var remainingTime: TimeInterval? {

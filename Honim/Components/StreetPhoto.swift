@@ -11,7 +11,7 @@ struct StreetPhoto: View {
         ZStack {
             if let picture {
                 Image(uiImage: picture).resizable().scaledToFill()
-                    .frame(width: 92, height: 92)
+                    .frame(width: 84, height: 84)
                     .clipShape(RoundedRectangle(cornerRadius: 20))
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }

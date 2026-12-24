@@ -73,6 +73,7 @@ struct SpotDetailView: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Color("Panel"))
         .task {
             street = try? await MKLookAroundSceneRequest(coordinate: spot.coordinate.clCoordinate).scene
         }

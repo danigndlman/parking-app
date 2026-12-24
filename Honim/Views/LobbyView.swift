@@ -218,7 +218,7 @@ struct LobbyView: View {
         let distance = max(900, centre.distance(to: spot.coordinate) * 6)
         withAnimation(.easeInOut(duration: 0.8)) {
             camera = .camera(MapCamera(centerCoordinate: middle, distance: distance,
-                                       heading: 0, pitch: 50))
+                                       heading: 0, pitch: 42))
         }
     }
 
@@ -237,7 +237,7 @@ struct LobbyView: View {
         let middle = CLLocationCoordinate2D(latitude: (south + north) / 2, longitude: (west + east) / 2)
         withAnimation(.easeInOut(duration: 1)) {
             camera = .camera(MapCamera(centerCoordinate: middle, distance: max(900, size * 4.2),
-                                       heading: 0, pitch: 50))
+                                       heading: 0, pitch: 42))
         }
     }
 
