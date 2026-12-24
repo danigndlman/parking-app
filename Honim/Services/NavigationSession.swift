@@ -60,7 +60,8 @@ final class NavigationSession {
         return route.travelTime * (1 - progress.fraction)
     }
 
-    func start(to spot: ParkingSpot) {
+    /// `known` is a route from here that was already loaded.
+    func start(to spot: ParkingSpot, by known: DrivingRoute? = nil) {
         self.spot = spot
         route = nil
         progress = nil
@@ -68,7 +69,14 @@ final class NavigationSession {
         phase = .routing
         location.useNavigationAccuracy()
         UIApplication.shared.isIdleTimerDisabled = true
-        requestRoute()
+        if let known {
+            routeTask?.cancel()
+            lastRouteAt = Date()
+            offRouteCount = 0
+            follow(known)
+        } else {
+            requestRoute()
+        }
     }
 
     func retry() {
@@ -145,15 +153,7 @@ final class NavigationSession {
                 let new = try await RouteService.route(from: Coordinate(current.coordinate),
                                                        to: spot.coordinate)
                 guard !Task.isCancelled else { return }
-                route = new
-                tracker = RouteTracker(steps: new.steps)
-                announcer = Announcer()
-                phase = .driving
-                routeTask = nil
-                locationChanged()
-                #if DEBUG
-                if DemoDrive.isOn, let tracker { DemoDrive.start(along: tracker, moving: location) }
-                #endif
+                follow(new)
             } catch {
                 guard !Task.isCancelled else { return }
                 routeTask = nil
@@ -161,6 +161,18 @@ final class NavigationSession {
                 if phase != .driving { phase = .failed }
             }
         }
+    }
+
+    private func follow(_ new: DrivingRoute) {
+        route = new
+        tracker = RouteTracker(steps: new.steps)
+        announcer = Announcer()
+        phase = .driving
+        routeTask = nil
+        locationChanged()
+        #if DEBUG
+        if DemoDrive.isOn, let tracker { DemoDrive.start(along: tracker, moving: location) }
+        #endif
     }
 
     /// Three bad positions in a row, so that one GPS jump does not cause a new route.

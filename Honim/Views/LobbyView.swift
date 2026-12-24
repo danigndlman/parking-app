@@ -91,7 +91,7 @@ struct LobbyView: View {
         guard !Task.isCancelled else { return }
         let route = try? await RouteService.route(from: here, to: spot.coordinate)
         guard !Task.isCancelled else { return }
-        preview = route.map { RoutePreview($0, from: here) }
+        preview = route.map { RoutePreview($0, from: here, to: spot) }
     }
 
     /// On the road when the GPS position is beside it.
@@ -112,7 +112,11 @@ struct LobbyView: View {
     }
 
     private func navigate(to spot: ParkingSpot) {
-        model.navigation.start(to: spot)
+        // The way is already on the map, so the drive can start without waiting for Apple.
+        let isFresh = preview.map { shown in
+            shown.spotID == spot.id && model.here.map { $0.distance(to: shown.origin) < 60 } == true
+        } ?? false
+        model.navigation.start(to: spot, by: isFresh ? preview?.route : nil)
     }
 
     private func startPendingNavigation() {

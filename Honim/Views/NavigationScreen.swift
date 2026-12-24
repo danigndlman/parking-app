@@ -55,7 +55,7 @@ struct NavigationScreen: View {
         .sensoryFeedback(.success, trigger: session.phase) { _, phase in phase == .arrived }
         .safeAreaInset(edge: .top, spacing: 0) { banner }
         .safeAreaInset(edge: .bottom, spacing: 0) { panel }
-        .onAppear { follow() }
+        .onAppear { follow(animated: false) }
         .onChange(of: session.progress) { follow() }
         .onChange(of: session.spot) { isFollowing = true }
         .alert(t(.navNoMore), isPresented: $session.ranOutOfSpots) {
@@ -64,9 +64,9 @@ struct NavigationScreen: View {
     }
 
     /// Keeps the driver on screen, with the road ahead pointing up.
-    private func follow() {
+    private func follow(animated: Bool = true) {
         guard isFollowing, let place = carPlace else { return }
-        withAnimation(.linear(duration: 0.95)) {
+        withAnimation(animated ? .linear(duration: 0.95) : nil) {
             camera = .camera(MapCamera(centerCoordinate: place.coordinate.clCoordinate,
                                        distance: 380, heading: place.heading, pitch: 62))
         }

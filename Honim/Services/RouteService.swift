@@ -10,13 +10,18 @@ struct DrivingRoute {
 
 /// The way to the chosen car park, shown in the lobby before setting off.
 struct RoutePreview {
-    let line: [CLLocationCoordinate2D]
+    let route: DrivingRoute
+    let origin: Coordinate
+    let spotID: String
+    var line: [CLLocationCoordinate2D] { route.line }
     /// Where the car stands on the road, and which way it faces.
     let start: RouteProgress
 
-    init(_ route: DrivingRoute, from here: Coordinate) {
+    init(_ route: DrivingRoute, from here: Coordinate, to spot: ParkingSpot) {
         var tracker = RouteTracker(steps: route.steps)
-        line = route.line
+        self.route = route
+        origin = here
+        spotID = spot.id
         start = tracker.update(at: here)
     }
 }
