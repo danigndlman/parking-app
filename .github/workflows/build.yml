@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # the pictures are kept on the `pictures` branch
 
 jobs:
   build:
@@ -42,8 +42,11 @@ jobs:
       - name: Save the pictures
         if: always()
         run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures || true
-      - uses: actions/upload-artifact@v4
+      - name: Keep the pictures on their own branch
         if: always()
-        with:
-          name: pictures
-          path: build/pictures
+        run: |
+          cd build/pictures
+          git init -q -b pictures
+          git add .
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pictures
