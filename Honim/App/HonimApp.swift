@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct HonimApp: App {
-    @State private var model = AppModel()
+    @State private var model = AppModel.shared
 
     var body: some Scene {
         WindowGroup {
@@ -29,5 +29,7 @@ struct RootView: View {
             }
         }
         .appLanguage(model.localizer)
+        .onOpenURL { url in AppLink(url).map(model.open) }
+        .onChange(of: model.localizer.code) { model.updateWidget() }
     }
 }

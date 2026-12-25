@@ -88,10 +88,13 @@ final class PinView: MKAnnotationView {
     func show(_ pin: MapPin, animated: Bool) {
         accessibilityLabel = pin.label
         zPriority = pin.isChosen ? .max : pin.level == nil ? .min : .defaultUnselected
-        arrange(pin)
+        // The camera may be moving, and UIKit would stretch the pin along with it.
+        UIView.performWithoutAnimation { arrange(pin) }
         guard animated, pin.isChosen, !UIAccessibility.isReduceMotionEnabled else { return }
         // A small hop, with the tip on the place.
-        transform = CGAffineTransform(translationX: 0, y: bounds.height * 0.2).scaledBy(x: 0.6, y: 0.6)
+        UIView.performWithoutAnimation {
+            transform = CGAffineTransform(translationX: 0, y: bounds.height * 0.2).scaledBy(x: 0.6, y: 0.6)
+        }
         UIView.animate(withDuration: Motion.time(0.5), delay: 0, usingSpringWithDamping: 0.6, initialSpringVelocity: 0,
                        options: [.allowUserInteraction, .beginFromCurrentState]) { self.transform = .identity }
     }
@@ -136,8 +139,10 @@ final class PinView: MKAnnotationView {
     func land(after delay: Double) {
         guard !UIAccessibility.isReduceMotionEnabled else { return }
         let low = CGAffineTransform(translationX: 0, y: bounds.height / 2).scaledBy(x: 0.05, y: 0.05)
-        transform = low
-        alpha = 0
+        UIView.performWithoutAnimation {
+            transform = low
+            alpha = 0
+        }
         UIView.animate(withDuration: Motion.time(0.5), delay: Motion.time(delay), usingSpringWithDamping: 0.65,
                        initialSpringVelocity: 0, options: .allowUserInteraction) {
             self.transform = .identity

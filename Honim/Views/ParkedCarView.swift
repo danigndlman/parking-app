@@ -1,11 +1,14 @@
 import MapKit
 import ParkingCore
+import PhotosUI
 import SwiftUI
 
 struct ParkedCarView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var note = ""
+    @State private var takesPhoto = false
+    @State private var chosenPhoto: PhotosPickerItem?
     @State private var confirmsClearing = false
     @State private var hasNoLocation = false
 
@@ -85,6 +88,7 @@ struct ParkedCarView: View {
                 .onChange(of: note) { model.car.setNote(note) }
                 .row()
         }
+        photo(t)
         reminder(car, t)
         Button(t(.carClear), role: .destructive) { confirmsClearing = true }
             .font(.app(.body, .semibold))
@@ -96,6 +100,45 @@ struct ParkedCarView: View {
                 }
                 Button(t(.commonCancel), role: .cancel) {}
             }
+    }
+
+    /// The floor or the pillar in one picture, which stays on the phone.
+    @ViewBuilder
+    private func photo(_ t: Localizer) -> some View {
+        if let picture = model.car.photo {
+            Image(uiImage: picture).resizable().scaledToFill()
+                .frame(maxWidth: .infinity).frame(height: 240)
+                .clipShape(Plate(20))
+                .overlay(alignment: .topTrailing) {
+                    Button { model.car.setPhoto(nil) } label: {
+                        Image(systemName: "xmark").font(.headline.bold()).frame(width: 44, height: 44)
+                            .background(Color("Panel"), in: Plate(13))
+                    }
+                    .buttonStyle(PressStyle())
+                    .padding(8)
+                    .accessibilityLabel(t(.carPhotoRemove))
+                }
+                .accessibilityLabel(t(.carPhoto))
+        } else {
+            Rows {
+                if CameraPicker.isAvailable {
+                    Button { takesPhoto = true } label: { ActionRow(t(.carPhotoTake), "camera.fill") }
+                        .buttonStyle(PressStyle())
+                }
+                PhotosPicker(selection: $chosenPhoto, matching: .images) { ActionRow(t(.carPhotoChoose), "photo.fill") }
+                    .buttonStyle(PressStyle())
+            }
+            .fullScreenCover(isPresented: $takesPhoto) {
+                CameraPicker { model.car.setPhoto($0) }.ignoresSafeArea()
+            }
+            .onChange(of: chosenPhoto) {
+                guard let item = chosenPhoto else { return }
+                chosenPhoto = nil
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self) { model.car.setPhoto(UIImage(data: data)) }
+                }
+            }
+        }
     }
 
     @ViewBuilder

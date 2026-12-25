@@ -21,6 +21,10 @@ final class NavigationSession {
     @ObservationIgnored var isVoiceEnabled: () -> Bool = { true }
     @ObservationIgnored var nextSpot: (ParkingSpot) -> ParkingSpot? = { _ in nil }
 
+    /// The place as it is known now, and the words for it.
+    @ObservationIgnored var latest: (ParkingSpot) -> (ParkingSpot, String)? = { _ in nil }
+
+    @ObservationIgnored private let lockScreen = DriveActivity()
     @ObservationIgnored private let localizer: Localizer
     @ObservationIgnored private let location: LocationService
     @ObservationIgnored private let voice = VoiceGuide()
@@ -198,6 +202,7 @@ final class NavigationSession {
     }
 
     func end() {
+        lockScreen.end()
         routeTask?.cancel()
         forgetFasterWay()
         #if DEBUG
@@ -247,9 +252,25 @@ final class NavigationSession {
         }
         if let way = fasterWay, !RouteChoice.passes(here, way.route.path) { fasterWay = nil }
         lookForFasterWay(from: here)
+        showOnLockScreen(progress)
     }
 
     // MARK: - Private
+
+    private func showOnLockScreen(_ progress: RouteProgress) {
+        guard let spot, let time = remainingTime else { return }
+        let (now, status) = latest(spot) ?? (spot, "")
+        let turn = nextManeuver
+        lockScreen.show(DriveActivity.State(
+            symbol: (turn?.direction ?? .straight).symbol,
+            distance: localizer.distance(progress.distanceToManeuver),
+            street: turn.map { $0.street ?? $0.instruction } ?? localizer(.navContinue),
+            minutes: localizer.minutes(time),
+            arrival: localizer(.navArrival, localizer.time(Date().addingTimeInterval(time))),
+            level: now.level?.rawValue,
+            levelName: now.level == nil ? localizer(.levelUnknown) : status,
+            fraction: (progress.fraction * 100).rounded() / 100), to: spot.name, isRightToLeft: localizer.isRightToLeft)
+    }
 
     private func requestRoute() {
         routeTask?.cancel()
@@ -298,8 +319,15 @@ final class NavigationSession {
         routeTask?.cancel()
         routeTask = nil
         forgetFasterWay()
+        lockScreen.end()
         phase = .arrived
         speak(localizer(spot?.isCarPark == true ? .navSpeakArrivedCarPark : .navSpeakArrived))
+        // A forgotten arrival screen must not keep the GPS on in the driver's pocket.
+        let number = routeNumber
+        Task {
+            try? await Task.sleep(for: .seconds(600))
+            if phase == .arrived, number == routeNumber { end() }
+        }
     }
 
     private func announce(_ announcement: Announcement) {

@@ -48,6 +48,8 @@ struct MapContents: Equatable {
     /// The ways that were not chosen, and the times of all of them.
     var otherRoutes: [MapRoute] = []
     var wayTags: [WayTag] = []
+    /// On foot from the space to the destination.
+    var walk: MapRoute?
     /// Where the driver is going, when parking is looked for around it.
     var destination: Coordinate?
     var parkedCar: Coordinate?

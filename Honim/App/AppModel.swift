@@ -3,6 +3,7 @@ import MapKit
 import Observation
 import ParkingCore
 import SwiftUI
+import WidgetKit
 
 /// Where the app looks for parking.
 enum SearchArea: Equatable {
@@ -18,10 +19,16 @@ enum SearchState: Equatable {
 @Observable
 @MainActor
 final class AppModel {
+    /// Siri and the Shortcuts app work with the same model as the screens.
+    static let shared = AppModel()
+
     let localizer = Localizer()
     let location = LocationService()
     let car = ParkedCarStore()
+    let carMonitor = CarMonitor()
     let navigation: NavigationSession
+    /// A part of the app that a widget or Siri asked for. The lobby opens it.
+    var askedFor: AppLink?
 
     private(set) var area: SearchArea = .aroundMe
     private(set) var state: SearchState = .idle
@@ -38,11 +45,23 @@ final class AppModel {
             if onlyWithRoom != oldValue { filterChanged() }
         }
     }
+    /// Shows only car parks that have all of these.
+    var needs: Set<ParkingNeed> = [] {
+        didSet {
+            if needs != oldValue { filterChanged() }
+        }
+    }
+    /// Only what some car park here is known to have.
+    var availableNeeds: [ParkingNeed] {
+        ParkingNeed.allCases.filter { need in needs.contains(need) || carParks.contains { need.isMet(by: $0) } }
+    }
     /// Everything around the centre, with what is known about it now.
     private var allSpots: [ParkingSpot] = []
     /// The kerbs drawn on the map.
     private(set) var kerbs: [ParkingKerb] = []
     private(set) var driveTimes: [String: TimeInterval] = [:]
+    /// The way on foot from a space to the destination.
+    private(set) var walks: [String: (path: [Coordinate], time: TimeInterval)] = [:]
     private(set) var taken = TakenSpots()
     /// Moves on with `tick()`, so that old reports leave the screen.
     private(set) var now = Date()
@@ -81,6 +100,12 @@ final class AppModel {
         navigation = NavigationSession(localizer: localizer, location: location)
         navigation.isVoiceEnabled = { [weak self] in self?.voiceEnabled ?? false }
         navigation.nextSpot = { [weak self] current in self?.markTakenAndPickNext(current) }
+        navigation.latest = { [weak self] spot in self.map { ($0.latest(spot), $0.status(of: $0.latest(spot))) } }
+        // Not through the screens, because a drive goes on while the phone is locked.
+        location.moved = { [weak self] in self?.moved() }
+        carMonitor.parked = { [weak self] in self?.parkedByItself() }
+        car.changed = { [weak self] in self?.updateWidget() }
+        updateWidget()
         #if DEBUG
         // `-demoDestination "name,latitude,longitude"` opens the app with a search there, for the screen tests.
         let demo = defaults.string(forKey: "demoDestination")?.split(separator: ",").map(String.init) ?? []
@@ -108,7 +133,10 @@ final class AppModel {
     }
 
     private var spots: [ParkingSpot] {
-        allSpots.filter { filter.includes($0) && (!onlyWithRoom || ($0.hasRoom && !isTaken($0))) }
+        allSpots.filter { spot in
+            filter.includes(spot) && (!onlyWithRoom || (spot.hasRoom && !isTaken(spot)))
+                && needs.allSatisfy { $0.isMet(by: spot) }
+        }
     }
 
     private func filterChanged() {
@@ -198,6 +226,10 @@ final class AppModel {
         case .multiStorey: texts.append(localizer(.carParkMultiStorey))
         case .parkAndRide: texts.append(localizer(.carParkAndRide))
         }
+        if let count = facts.disabledSpaces {
+            texts.append(count > 0 ? localizer(.carParkDisabledCount, count) : localizer(.carParkDisabled))
+        }
+        if facts.hasCharging { texts.append(localizer(.carParkCharging)) }
         return texts
     }
 
@@ -215,6 +247,21 @@ final class AppModel {
 
     func distance(to spot: ParkingSpot) -> Double? {
         centre.map { spot.coordinate.distance(to: $0) }
+    }
+
+    /// Minutes on foot from the space to the destination, by Apple's paths where they are known.
+    func walkMinutes(from spot: ParkingSpot) -> Int? {
+        guard hasDestination, let distance = distance(to: spot) else { return nil }
+        return walks[spot.id].map { DisplayMinutes.from($0.time) } ?? DisplayMinutes.walking(metres: distance)
+    }
+
+    /// Only for the chosen place, because Apple limits the requests.
+    func loadWalk() async {
+        guard case .destination(_, let target) = area, let spot = featured, walks[spot.id] == nil else { return }
+        try? await Task.sleep(for: .milliseconds(600))
+        guard !Task.isCancelled, let walk = await RouteService.walk(from: spot.coordinate, to: target),
+              case .destination(_, let now) = area, now == target else { return }
+        walks[spot.id] = walk
     }
 
     func toggleTaken(_ spot: ParkingSpot) {
@@ -242,6 +289,43 @@ final class AppModel {
         guard let coordinate = here ?? spot?.coordinate else { return }
         car.park(at: coordinate, placeName: spot?.name)
         if let spot { reports.remove(spot.id) }
+    }
+
+    private func moved() {
+        if navigation.isActive {
+            carMonitor.drove(at: location.current?.speed ?? 0)
+            navigation.locationChanged()
+        } else {
+            locationChanged()
+        }
+    }
+
+    /// The car's Bluetooth is gone. A connection that drops on the road is not a parked car.
+    private func parkedByItself() {
+        guard let here, (location.current?.speed ?? 0) < 3 else { return }
+        if let saved = car.car, saved.parkedAt.timeIntervalSinceNow > -180, saved.coordinate.distance(to: here) < 100 { return }
+        let target = navigation.spot.flatMap { $0.coordinate.distance(to: here) < 150 ? $0 : nil }
+        park(in: target)
+        if navigation.isActive { navigation.end() }
+        notice = localizer(.autoSaved)
+        car.notifySaved(localizer(.autoSaved), localizer(.autoSavedText))
+    }
+
+    /// For the Shortcuts app, which can run this while the app is closed.
+    func parkWhereverThisIs() async -> Bool {
+        guard await location.freshPlace() != nil else { return false }
+        park(in: nil)
+        return true
+    }
+
+    func open(_ link: AppLink) {
+        if link == .find, !navigation.isActive, area != .aroundMe { search(.aroundMe) }
+        askedFor = link
+    }
+
+    func updateWidget() {
+        WidgetSnapshot(language: localizer.code, car: car.car).save()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     // MARK: - Reports
@@ -296,6 +380,7 @@ final class AppModel {
         streets = []
         carParks = []
         stretches = []
+        walks = [:]
         updateSpots()
         let locale = localizer.locale
         let minimum = newArea == .aroundMe ? 60.0 : 0

@@ -2,6 +2,19 @@ import MapKit
 import ParkingCore
 import SwiftUI
 
+extension TurnDirection {
+    var symbol: String {
+        switch self {
+        case .left: return "arrow.turn.up.left"
+        case .right: return "arrow.turn.up.right"
+        case .slightLeft: return "arrow.up.left"
+        case .slightRight: return "arrow.up.right"
+        case .uTurn: return "arrow.uturn.down"
+        case .straight: return "arrow.up"
+        }
+    }
+}
+
 struct NavigationScreen: View {
     @Environment(AppModel.self) private var model
     @State private var isFollowing = true
@@ -66,7 +79,7 @@ struct NavigationScreen: View {
         if session.phase == .driving {
             VStack(spacing: 0) {
                 HStack(spacing: 14) {
-                    Image(systemName: symbol(for: session.nextManeuver?.direction))
+                    Image(systemName: (session.nextManeuver?.direction ?? .straight).symbol)
                         .font(.system(size: 50, weight: .black))
                         .frame(width: 76, height: 76)
                         // A right turn points right in Hebrew too.
@@ -94,7 +107,7 @@ struct NavigationScreen: View {
                 if let following = session.followingManeuver {
                     HStack(spacing: 8) {
                         Text(t(.navThen, ""))
-                        Image(systemName: symbol(for: following.direction))
+                        Image(systemName: following.direction.symbol)
                             .environment(\.layoutDirection, .leftToRight)
                             .accessibilityHidden(true)
                         Text(following.street ?? following.instruction)
@@ -117,17 +130,6 @@ struct NavigationScreen: View {
             .animation(Motion.move, value: session.followingManeuver)
             .accessibilityElement(children: .combine)
             .transition(.move(edge: .top).combined(with: .opacity))
-        }
-    }
-
-    private func symbol(for direction: TurnDirection?) -> String {
-        switch direction {
-        case .left: return "arrow.turn.up.left"
-        case .right: return "arrow.turn.up.right"
-        case .slightLeft: return "arrow.up.left"
-        case .slightRight: return "arrow.up.right"
-        case .uTurn: return "arrow.uturn.down"
-        case .straight, nil: return "arrow.up"
         }
     }
 

@@ -84,6 +84,13 @@ enum RouteService {
         await leg(from: origin, to: target)?.time
     }
 
+    static func walk(from origin: Coordinate, to target: Coordinate) async -> (path: [Coordinate], time: TimeInterval)? {
+        let request = request(from: origin, to: target)
+        request.transportType = .walking
+        guard let route = try? await MKDirections(request: request).calculate().routes.first else { return nil }
+        return (route.polyline.coordinates.map { Coordinate($0) }, route.expectedTravelTime)
+    }
+
     /// The time of each way with expected traffic, nil where it cannot be told. See `RouteChoice`.
     static func trafficTimes(of ways: [(path: [Coordinate], length: Double)]) async -> [TimeInterval?] {
         var times: [TimeInterval?] = []

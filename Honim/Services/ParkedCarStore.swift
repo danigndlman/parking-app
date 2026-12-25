@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import ParkingCore
+import UIKit
 import UserNotifications
 
 /// The saved parking spot and its reminder. Stored only on the phone.
@@ -11,16 +12,49 @@ final class ParkedCarStore {
     private static let notificationID = "parkingReminder"
 
     private(set) var car: ParkedCar?
+    /// The floor, the pillar or the street, as the driver saw it.
+    private(set) var photo: UIImage?
     private(set) var remindersDenied = false
+    @ObservationIgnored var changed: () -> Void = {}
+    private static let photoFile = URL.applicationSupportDirectory.appending(path: "parkedCar.jpg")
 
     init() {
+        photo = (try? Data(contentsOf: ParkedCarStore.photoFile)).flatMap(UIImage.init(data:))
         if let data = UserDefaults.standard.data(forKey: ParkedCarStore.storageKey) {
             car = try? JSONDecoder().decode(ParkedCar.self, from: data)
         }
     }
 
+    func setPhoto(_ image: UIImage?) {
+        // A phone's picture is far larger than any screen.
+        let small = image.flatMap { image -> UIImage? in
+            let scale = min(1, 1_600 / max(image.size.width, image.size.height))
+            return image.preparingThumbnail(of: CGSize(width: image.size.width * scale, height: image.size.height * scale))
+        }
+        photo = small
+        if let data = small?.jpegData(compressionQuality: 0.8) {
+            try? FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
+            try? data.write(to: ParkedCarStore.photoFile, options: .atomic)
+        } else {
+            try? FileManager.default.removeItem(at: ParkedCarStore.photoFile)
+        }
+    }
+
+    /// Tells the driver that the place was saved. Quietly, and without asking for permission first.
+    func notifySaved(_ title: String, _ body: String) {
+        Task {
+            let centre = UNUserNotificationCenter.current()
+            guard (try? await centre.requestAuthorization(options: [.alert, .sound, .provisional])) == true else { return }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            try? await centre.add(UNNotificationRequest(identifier: "parkingSaved", content: content, trigger: nil))
+        }
+    }
+
     func park(at coordinate: Coordinate, placeName: String?) {
         removeNotification()
+        setPhoto(nil)
         car = ParkedCar(coordinate: coordinate, placeName: placeName)
         save()
     }
@@ -33,6 +67,7 @@ final class ParkedCarStore {
 
     func clear() {
         removeNotification()
+        setPhoto(nil)
         car = nil
         save()
     }
@@ -74,5 +109,6 @@ final class ParkedCarStore {
     private func save() {
         let data = car.flatMap { try? JSONEncoder().encode($0) }
         UserDefaults.standard.set(data, forKey: ParkedCarStore.storageKey)
+        changed()
     }
 }

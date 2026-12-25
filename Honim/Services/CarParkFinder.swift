@@ -11,12 +11,15 @@ final class CarParkFinder {
     private static let refreshAfter: TimeInterval = 90
     /// Two car parks this close are one car park on both lists.
     private static let samePlace = 60.0
+    /// A charging point this close belongs to the car park.
+    private static let chargerReach = 80.0
 
     private var city: (list: CityCarParks, at: Date)?
 
     /// `known` comes from the atlas, which has the most places but seldom their names.
     func carParks(around centre: Coordinate, known: [ParkingSpot]) async -> [ParkingSpot] {
         async let apple = fromApple(around: centre)
+        async let chargers = chargers(around: centre)
         var result = await fromCity(around: centre)
         for spot in await apple where !result.contains(where: { isSamePlace($0, spot) }) { result.append(spot) }
         var facts = known
@@ -25,7 +28,19 @@ final class CarParkFinder {
             facts.removeAll { isSamePlace($0, spot) }
             return spot.with(match)
         }
-        return result + facts
+        let chargers = await chargers
+        return (result + facts).map { spot in
+            let hasOne = chargers.contains { $0.distance(to: spot.coordinate) < CarParkFinder.chargerReach }
+            return hasOne ? spot.with(CarParkFacts(hasCharging: true)) : spot
+        }
+    }
+
+    /// The charging points that Apple Maps knows.
+    private func chargers(around centre: Coordinate) async -> [Coordinate] {
+        let request = MKLocalPointsOfInterestRequest(center: centre.clCoordinate, radius: CarParkFinder.radius)
+        request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.evCharger])
+        guard let answer = try? await MKLocalSearch(request: request).start() else { return [] }
+        return answer.mapItems.map { Coordinate($0.placemark.coordinate) }
     }
 
     private func isSamePlace(_ a: ParkingSpot, _ b: ParkingSpot) -> Bool {
@@ -35,7 +50,10 @@ final class CarParkFinder {
     /// The newest levels for car parks that are already on the screen.
     func updated(_ spots: [ParkingSpot], around centre: Coordinate) async -> [ParkingSpot] {
         let fresh = Dictionary(await fromCity(around: centre).map { ($0.id, $0) }) { first, _ in first }
-        return spots.map { fresh[$0.id] ?? ($0.reading?.source == .city ? $0.with(nil) : $0) }
+        return spots.map { old in
+            if let new = fresh[old.id] { return old.facts.map { new.with($0) } ?? new }
+            return old.reading?.source == .city ? old.with(LevelReading?.none) : old
+        }
     }
 
     private func fromCity(around centre: Coordinate) async -> [ParkingSpot] {

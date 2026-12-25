@@ -17,6 +17,7 @@ struct SettingsView: View {
                     Toggle(t(.settingsTraffic), isOn: $model.showsTraffic)
                 }
                 .toggleStyle(BayToggleStyle())
+                autoSave(t)
                 VStack(alignment: .leading, spacing: 10) {
                     Text(t(.settingsLanguage)).font(.app(.headline, .bold))
                     // Each language is written in itself, so anyone can find theirs.
@@ -39,6 +40,28 @@ struct SettingsView: View {
                     Text(t(.settingsAboutText)).font(.app(.subheadline)).opacity(0.75)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func autoSave(_ t: Localizer) -> some View {
+        @Bindable var monitor = model.carMonitor
+        VStack(alignment: .leading, spacing: 10) {
+            Rows {
+                Toggle(t(.settingsAutoSave), isOn: $monitor.isOn).toggleStyle(BayToggleStyle())
+                if monitor.isOn, let name = monitor.connection.carName {
+                    Fact(t(.settingsAutoSaveCar), name)
+                    Button { monitor.forget() } label: { ActionRow(t(.settingsAutoSaveForget), "arrow.counterclockwise") }
+                        .buttonStyle(PressStyle())
+                }
+                NavigationLink {
+                    SheetPage(title: t(.settingsAutoSaveAlways), isInside: true) {
+                        Text(t(.settingsAutoSaveSteps)).lineSpacing(6)
+                    }
+                } label: { ActionRow(t(.settingsAutoSaveAlways), "questionmark.circle.fill") }
+                    .buttonStyle(PressStyle())
+            }
+            Text(t(.settingsAutoSaveNote)).font(.app(.footnote)).opacity(0.7)
         }
     }
 

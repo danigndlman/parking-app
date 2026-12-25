@@ -4,7 +4,10 @@ import Observation
 @Observable
 @MainActor
 final class LocationService: NSObject {
-    private(set) var current: CLLocation?
+    private(set) var current: CLLocation? {
+        didSet { if current != nil { moved() } }
+    }
+    @ObservationIgnored var moved: () -> Void = {}
     /// The last direction of travel. GPS has none while the car stands still.
     private(set) var lastCourse: Double?
     private(set) var authorization: CLAuthorizationStatus = .notDetermined
@@ -32,12 +35,28 @@ final class LocationService: NSObject {
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         manager.distanceFilter = kCLDistanceFilterNone
         manager.activityType = .automotiveNavigation
+        // The drive goes on with the screen locked. The phone shows a blue sign meanwhile.
+        manager.allowsBackgroundLocationUpdates = true
+        manager.showsBackgroundLocationIndicator = true
+        manager.pausesLocationUpdatesAutomatically = false
+    }
+
+    /// Where the phone is now, or nil when it does not find out in a few seconds.
+    func freshPlace() async -> CLLocation? {
+        for attempt in 0..<16 {
+            if let current, current.timestamp.timeIntervalSinceNow > -20 { return current }
+            if attempt == 0, isAuthorized { manager.startUpdatingLocation() }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        return nil
     }
 
     func useBrowsingAccuracy() {
         manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
         manager.distanceFilter = 15
         manager.activityType = .other
+        manager.allowsBackgroundLocationUpdates = false
+        manager.pausesLocationUpdatesAutomatically = true
     }
 
     #if DEBUG

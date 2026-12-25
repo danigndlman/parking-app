@@ -78,9 +78,15 @@ def count(text):
     return int(text) if str(text or "").isdigit() and 0 < int(text) < 20_000 else 0
 
 
+def disabled(tags):
+    """Spaces for disabled drivers: how many, -1 when only known to exist, 0 when no source says."""
+    text = tags.get("capacity:disabled")
+    return -1 if text == "yes" else count(text)
+
+
 def main(car_parks, places):
     to_degrees = Transformer.from_crs(2039, 4326)
-    lots = []  # place, name, spaces, fee, type
+    lots = []  # place, name, spaces, fee, type, spaces for disabled drivers
     for element in json.load(open(car_parks))["elements"]:
         tags = element["tags"]
         if tags.get("access") in NOT_PUBLIC or tags.get("parking") in BESIDE_ROAD:
@@ -88,11 +94,11 @@ def main(car_parks, places):
         fee = {"no": FREE, None: UNKNOWN}.get(tags.get("fee"), PAID)
         kind = PARK_RIDE if tags.get("park_ride") not in (None, "no") else \
             {"underground": UNDERGROUND, "multi-storey": MULTI_STOREY}.get(tags.get("parking"), PLAIN)
-        lots.append((place(element), hebrew(tags), count(tags.get("capacity")), fee, kind))
+        lots.append((place(element), hebrew(tags), count(tags.get("capacity")), fee, kind, disabled(tags)))
     for row in fetch(PARK_AND_RIDE):
         fee = {"לא": FREE, "כן": PAID}.get(row["PAY"], UNKNOWN)
         name = f"חנה וסע {row['NAME'].strip()}"
-        lots.insert(0, (to_degrees.transform(row["X"], row["Y"]), name, count(int(row["PARK_N"] or 0)), fee, PARK_RIDE))
+        lots.insert(0, (to_degrees.transform(row["X"], row["Y"]), name, count(int(row["PARK_N"] or 0)), fee, PARK_RIDE, 0))
     for row in fetch(SURVEY):
         name = (row["NAME"] or "").strip()
         if SURVEY_NOT_PUBLIC.search(name):
@@ -100,7 +106,7 @@ def main(car_parks, places):
         free = "ללא תשלום" in name
         kind = UNDERGROUND if "תת קרקעי" in name else PLAIN
         name = "" if free or SURVEY_NO_NAME.match(name) else re.sub(r"^מגרש חניה\s*-\s*", "חניון ", name)
-        lots.append((to_degrees.transform(float(row["X"]), float(row["Y"])), name, 0, FREE if free else UNKNOWN, kind))
+        lots.append((to_degrees.transform(float(row["X"]), float(row["Y"])), name, 0, FREE if free else UNKNOWN, kind, 0))
 
     names, english = {}, []
 
@@ -127,12 +133,12 @@ def main(car_parks, places):
             streets.append((key, at))
 
     known, table = Grid(), []
-    for at, name, spaces, fee, kind in lots:
+    for at, name, spaces, fee, kind, for_disabled in lots:
         if known.near(at, SAME_PLACE):
             continue
         known.add(at, True)
         street = next((key for _, key in roads.near(at, 250)), 0)
-        table.append((at, number(name) if name else 0, street, spaces, fee, kind))
+        table.append((at, number(name) if name else 0, street, spaces, fee, kind, for_disabled))
 
     def steps(at):
         return [round(at[0] * 1e5), round(at[1] * 1e5)]
@@ -145,7 +151,7 @@ def main(car_parks, places):
     target = pathlib.Path(__file__).parent.parent / "Honim/Resources/Streets/parking-atlas.json"
     target.write_text(json.dumps(answer, ensure_ascii=False, separators=(",", ":")))
     print(f"{len(table)} car parks ({sum(1 for t in table if t[1])} with a name, {sum(1 for t in table if t[3])} with",
-          f"a number of spaces, {sum(1 for t in table if t[4])} with a fee), {len(streets)} street points,",
+          f"a number of spaces, {sum(1 for t in table if t[4])} with a fee, {sum(1 for t in table if t[6])} for disabled drivers),{len(streets)} street points,",
           f"{target.stat().st_size // 1024} KB")
 
 

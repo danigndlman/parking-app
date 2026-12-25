@@ -24,7 +24,7 @@ jobs:
       - name: Build
         run: |
           xcodebuild build-for-testing -project Honim.xcodeproj -scheme Honim \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO -quiet
       - name: Pick a simulator in central Tel Aviv
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "

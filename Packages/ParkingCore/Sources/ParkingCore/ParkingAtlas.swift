@@ -11,12 +11,35 @@ public struct CarParkFacts: Hashable, Codable, Sendable {
     /// Nil when no source says.
     public var isPaid: Bool?
     public var structure: Structure
+    /// Spaces for disabled drivers. Zero when they exist and nobody says how many; nil when no
+    /// source says anything.
+    public var disabledSpaces: Int?
+    /// Apple Maps knows a charging point here.
+    public var hasCharging: Bool
 
-    public init(address: String? = nil, spaces: Int? = nil, isPaid: Bool? = nil, structure: Structure = .plain) {
+    public init(address: String? = nil, spaces: Int? = nil, isPaid: Bool? = nil, structure: Structure = .plain,
+                disabledSpaces: Int? = nil, hasCharging: Bool = false) {
         self.address = address
         self.spaces = spaces
         self.isPaid = isPaid
         self.structure = structure
+        self.disabledSpaces = disabledSpaces
+        self.hasCharging = hasCharging
+    }
+}
+
+/// Something a driver cannot do without. The app offers one only where a car park is known to
+/// have it, because "not known" is not "no".
+public enum ParkingNeed: String, CaseIterable, Sendable {
+    case disabled, charging, covered
+
+    public func isMet(by spot: ParkingSpot) -> Bool {
+        guard let facts = spot.facts else { return false }
+        switch self {
+        case .disabled: return facts.disabledSpaces != nil
+        case .charging: return facts.hasCharging
+        case .covered: return facts.structure == .underground || facts.structure == .multiStorey
+        }
     }
 }
 
@@ -32,7 +55,8 @@ public struct ParkingAtlas: Sendable {
 
     private let names: [String]
     private let english: [String]
-    /// Seven numbers for each car park: place, name, street, spaces, fee and structure.
+    /// Eight numbers for each car park: place, name, street, spaces, fee, structure and spaces for
+    /// disabled drivers.
     private let lots: [Int]
     /// Three numbers for each point on a street: place and name.
     private let points: [Int]
@@ -46,16 +70,17 @@ public struct ParkingAtlas: Sendable {
         (names, english, lots, points) = (file.names, file.english, file.lots, file.streets)
     }
 
-    public var carParkCount: Int { lots.count / 7 }
+    public var carParkCount: Int { lots.count / 8 }
 
     /// Nearest first. `unnamed` makes a name out of the street, or out of nothing.
     public func carParks(around centre: Coordinate, within radius: Double, limit: Int = 25, inEnglish: Bool = false,
                          unnamed: (String?) -> String) -> [ParkingSpot] {
-        nearest(in: lots, width: 7, to: centre, within: radius).prefix(limit).map { row, place, _ in
+        nearest(in: lots, width: 8, to: centre, within: radius).prefix(limit).map { row, place, _ in
             let street = name(lots[row + 3], inEnglish)
             let facts = CarParkFacts(address: street, spaces: lots[row + 4] > 0 ? lots[row + 4] : nil,
                                      isPaid: [1: false, 2: true][lots[row + 5]],
-                                     structure: CarParkFacts.Structure(rawValue: lots[row + 6]) ?? .plain)
+                                     structure: CarParkFacts.Structure(rawValue: lots[row + 6]) ?? .plain,
+                                     disabledSpaces: lots[row + 7] == 0 ? nil : max(0, lots[row + 7]))
             return ParkingSpot(carPark: name(lots[row + 2], inEnglish) ?? unnamed(street),
                                id: "atlas|\(lots[row])|\(lots[row + 1])", coordinate: place, facts: facts)
         }

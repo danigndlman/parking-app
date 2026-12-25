@@ -61,9 +61,7 @@ struct SpotDetailView: View {
             if let time = model.driveTimes[spot.id] { Fact(t(.spotDriveTime), t.minutes(time)) }
             if let distance = model.distance(to: spot) {
                 Fact(t(.spotDistance), t.distance(distance))
-                if model.hasDestination {
-                    Fact(t(.spotWalk), t(.unitMinutes, DisplayMinutes.walking(metres: distance)))
-                }
+                if let walk = model.walkMinutes(from: spot) { Fact(t(.spotWalk), t(.unitMinutes, walk)) }
             }
             if let address = spot.facts?.address, !address.isEmpty { Fact(t(.spotAddress), address) }
             if case .allowed(_, let zone?) = spot.kind { Fact(t(.spotZone), zone) }

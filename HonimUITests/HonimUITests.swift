@@ -112,6 +112,12 @@ final class HonimUITests: XCTestCase {
         sleep(4)
         picture("11-room-he", app)
         app.buttons["filter.room"].tap()
+        for need in ["covered", "charging", "disabled"] where app.buttons["need.\(need)"].exists {
+            app.buttons["need.\(need)"].tap()
+            sleep(3)
+            picture("11-need-\(need)-he", app)
+            app.buttons["need.\(need)"].tap()
+        }
         app.descendants(matching: .any)["home.featured"].firstMatch.swipeRight()
         sleep(4)
         picture("11-swiped-he", app)
@@ -140,6 +146,67 @@ final class HonimUITests: XCTestCase {
         if app.buttons["nav.faster"].exists { app.buttons["nav.faster"].tap() }
         sleep(4)
         picture("12-took-it-he", app)
+    }
+
+    /// The Dynamic Island during a drive, and the widget next to the other apps. Pictures only,
+    /// because these screens belong to iOS and change with every version.
+    func testDriveOutsideTheApp() {
+        let points = TelAvivDrive.points
+        move(to: points[0], speed: 0)
+        let app = launchLobby()
+        app.buttons["home.navigate"].tap()
+        XCTAssertTrue(app.buttons["nav.next"].waitForExistence(timeout: 30))
+        for point in points.prefix(5) {
+            move(to: point, speed: 9)
+            sleep(1)
+        }
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        picture("13-island-he", home)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035)).press(forDuration: 1.2)
+        sleep(2)
+        picture("13-island-open-he", home)
+        for point in points.dropFirst(5).prefix(6) { // still driving, behind the home screen
+            move(to: point, speed: 9)
+            sleep(1)
+        }
+        picture("13-island-later-he", home)
+        app.activate()
+        app.buttons["nav.end"].tap()
+        XCTAssertTrue(app.buttons["home.car"].waitForExistence(timeout: 10))
+        app.buttons["home.car"].tap()
+        if app.buttons["car.save"].waitForExistence(timeout: 5) { app.buttons["car.save"].tap() }
+        app.swipeUp()
+        sleep(1)
+        picture("13-car-photo-he", app)
+        addWidget(home)
+    }
+
+    private func addWidget(_ home: XCUIApplication) {
+        XCUIDevice.shared.press(.home)
+        sleep(1)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2)
+        let edit = home.buttons.matching(NSPredicate(format: "label IN {'Edit', 'עריכה'}")).firstMatch
+        guard edit.waitForExistence(timeout: 5) else { return picture("14-widget-he", home) }
+        edit.tap()
+        let add = home.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add Widget'")).firstMatch
+        guard add.waitForExistence(timeout: 5) else { return picture("14-widget-he", home) }
+        add.tap()
+        let search = home.searchFields.firstMatch
+        guard search.waitForExistence(timeout: 8) else { return picture("14-widget-he", home) }
+        search.tap()
+        search.typeText("Park")
+        sleep(2)
+        picture("14-widget-search-he", home)
+        let found = home.cells.containing(NSPredicate(format: "label CONTAINS 'Park & Ride'")).firstMatch
+        if found.exists { found.tap() }
+        sleep(3)
+        picture("14-widget-he", home)
+        home.swipeLeft()
+        sleep(2)
+        picture("14-widget-wide-he", home)
+        XCUIDevice.shared.press(.home)
     }
 
     func testChangesSettingsAndCar() {

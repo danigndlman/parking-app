@@ -8,7 +8,7 @@ final class AtlasTests: XCTestCase {
     private func atlas() throws -> ParkingAtlas {
         try ParkingAtlas(data: Data("""
         {"names":["","הרצל","חניון הכיכר"],"english":["","Herzl",""],
-         "lots":[3190000,3500000,0,1,0,0,0, 3200000,3500100,2,1,40,1,1, 3200100,3500300,0,1,0,2,0, 3200200,3500000,0,0,0,0,0],
+         "lots":[3190000,3500000,0,1,0,0,0,0, 3200000,3500100,2,1,40,1,1,3, 3200100,3500300,0,1,0,2,0,0, 3200200,3500000,0,0,0,0,0,-1],
          "streets":[3200000,3500100,1, 3200100,3500000,1]}
         """.utf8))
     }
@@ -17,7 +17,9 @@ final class AtlasTests: XCTestCase {
         let found = try atlas().carParks(around: centre, within: 1_000) { $0.map { "ליד \($0)" } ?? "חניון" }
         XCTAssertEqual(found.map(\.name), ["חניון הכיכר", "חניון", "ליד הרצל"])
         guard case .carPark(let facts) = found[0].kind else { return XCTFail("not a car park") }
-        XCTAssertEqual(facts, CarParkFacts(address: "הרצל", spaces: 40, isPaid: false, structure: .underground))
+        XCTAssertEqual(facts, CarParkFacts(address: "הרצל", spaces: 40, isPaid: false, structure: .underground, disabledSpaces: 3))
+        XCTAssertEqual(found.map { ParkingNeed.disabled.isMet(by: $0) }, [true, true, false])
+        XCTAssertEqual(found.map { ParkingNeed.covered.isMet(by: $0) }, [true, false, false])
         XCTAssertTrue(found.allSatisfy { $0.level == nil }, "the atlas must not say how full a place is")
     }
 

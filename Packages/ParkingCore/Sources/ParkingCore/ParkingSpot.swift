@@ -70,6 +70,8 @@ public struct ParkingSpot: Identifiable, Hashable, Codable, Sendable {
         own.address = own.address ?? facts.address
         own.spaces = own.spaces ?? facts.spaces
         own.isPaid = own.isPaid ?? facts.isPaid
+        own.disabledSpaces = own.disabledSpaces ?? facts.disabledSpaces
+        own.hasCharging = own.hasCharging || facts.hasCharging
         if own.structure == .plain { own.structure = facts.structure }
         return ParkingSpot(carPark: name, id: id, coordinate: coordinate, facts: own, reading: reading)
     }

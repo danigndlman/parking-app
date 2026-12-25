@@ -20,9 +20,14 @@ targets:
   Honim:
     type: application
     platform: iOS
-    sources: [Honim]
+    sources: [Honim, Shared]
     dependencies:
       - package: ParkingCore
+      - target: HonimWidgets
+    entitlements:
+      path: Honim/Honim.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.danigendelman.honim]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.danigendelman.honim
@@ -43,9 +48,46 @@ targets:
         UIAppFonts: [Rubik-Regular.ttf, Rubik-Medium.ttf, Rubik-SemiBold.ttf, Rubik-Bold.ttf, Rubik-ExtraBold.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSLocationWhenInUseUsageDescription: Your location is used to find parking near you, navigate to it, place your reports on the map and save where you parked.
+        NSCameraUsageDescription: The camera takes a picture of the place where you parked. It stays on your iPhone.
+        NSSupportsLiveActivities: true
+        UIBackgroundModes: [location, audio] # a drive goes on with the screen locked, with spoken directions
+        CFBundleURLTypes:
+          - CFBundleURLName: com.danigendelman.honim
+            CFBundleURLSchemes: [parkandride]
         LSApplicationCategoryType: public.app-category.navigation
         ITSAppUsesNonExemptEncryption: false
         ReportContainer: "" # the iCloud container for shared reports; empty means off, see docs/SHARING.md
+  HonimWidgets: # the home screen widget, and the drive on the lock screen
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Shared
+      - path: Honim/Resources
+        includes: ["en.lproj/Localizable.strings", "he.lproj/Localizable.strings", "Fonts/*.ttf"]
+    dependencies:
+      - package: ParkingCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    entitlements:
+      path: Widgets/HonimWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.danigendelman.honim]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.danigendelman.honim.widgets
+        SKIP_INSTALL: true
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Park & Ride
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, he]
+        UIAppFonts: [Rubik-Regular.ttf, Rubik-Medium.ttf, Rubik-SemiBold.ttf, Rubik-Bold.ttf, Rubik-ExtraBold.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   HonimUITests:
     type: bundle.ui-testing
     platform: iOS

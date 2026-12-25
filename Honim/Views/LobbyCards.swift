@@ -142,9 +142,13 @@ struct LobbyCards: View {
         if model.state == .failed {
             return Problem(title: t(.homeErrorTitle), text: t(.homeErrorText), button: t(.commonRetry)) { model.retry() }
         }
-        if model.state == .loaded, model.featured == nil, model.onlyWithRoom {
-            return Problem(title: t(.homeNoRoomTitle), text: t(.homeNoRoomText), button: t(.homeShowAll)) {
-                withAnimation(Motion.move) { model.onlyWithRoom = false }
+        if model.state == .loaded, model.featured == nil, model.onlyWithRoom || !model.needs.isEmpty {
+            return Problem(title: t(model.onlyWithRoom ? .homeNoRoomTitle : .homeEmptyTitle), text: t(.homeNoRoomText),
+                           button: t(.homeShowAll)) {
+                withAnimation(Motion.move) {
+                    model.onlyWithRoom = false
+                    model.needs = []
+                }
             }
         }
         if model.state == .loaded, model.featured == nil {
@@ -192,7 +196,13 @@ struct SpotCard: View {
                         SpotFacts(spot: spot, showsDriveTime: false)
                     }
                     Spacer(minLength: 0)
-                    if let time = model.driveTimes[spot.id] { minutes(time) }
+                    HStack(spacing: 14) {
+                        if let time = model.driveTimes[spot.id] {
+                            minutes(DisplayMinutes.from(time), model.hasDestination ? "car.fill" : nil, t(.spotDriveTime))
+                        }
+                        if let walk = model.walkMinutes(from: spot) { minutes(walk, "figure.walk", t(.spotWalk)) }
+                    }
+                    .fixedSize()
                 }
                 .frame(height: 62)
                 Button(action: go) {
@@ -213,16 +223,22 @@ struct SpotCard: View {
         .shadow(color: .black.opacity(0.28), radius: 12, y: 6)
     }
 
-    private func minutes(_ time: TimeInterval) -> some View {
+    /// Two numbers side by side, for driving and walking, need a sign and less room.
+    private func minutes(_ count: Int, _ symbol: String?, _ name: String) -> some View {
         VStack(spacing: -3) {
-            Text(verbatim: "\(DisplayMinutes.from(time))")
-                .font(.app(size: 38))
+            Text(verbatim: "\(count)")
+                .font(.app(size: symbol == nil ? 38 : 30))
                 .monospacedDigit()
                 .contentTransition(.numericText())
-            Text(t(.unitMinutesShort)).font(.app(.footnote, .bold)).opacity(0.72)
+            HStack(spacing: 4) {
+                if let symbol { Image(systemName: symbol) }
+                Text(t(.unitMinutesShort))
+            }
+            .font(.app(.footnote, .bold))
+            .opacity(0.72)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(t(.spotDriveTime) + ", " + t.minutes(time))
+        .accessibilityLabel(name + ", " + t(.unitMinutes, count))
     }
 }
 
@@ -246,8 +262,11 @@ struct SpotFacts: View {
         var texts: [String] = []
         if showsDriveTime, let time = model.driveTimes[spot.id] { texts.append(t(.factDrive, t.minutes(time))) }
         if let distance = model.distance(to: spot) {
-            texts.append(model.hasDestination
-                ? t(.factWalk, t(.unitMinutes, DisplayMinutes.walking(metres: distance))) : t.distance(distance))
+            if !model.hasDestination {
+                texts.append(t.distance(distance))
+            } else if showsDriveTime, let walk = model.walkMinutes(from: spot) {
+                texts.append(t(.factWalk, t(.unitMinutes, walk)))
+            }
         }
         return texts + model.facts(of: spot).prefix(2)
     }

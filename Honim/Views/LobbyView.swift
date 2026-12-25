@@ -50,12 +50,10 @@ struct LobbyView: View {
             model.location.requestPermission()
             model.locationChanged()
         }
-        .onChange(of: model.location.current) {
-            if model.navigation.isActive {
-                model.navigation.locationChanged()
-            } else {
-                model.locationChanged()
-            }
+        .onChange(of: model.askedFor, initial: true) {
+            guard let link = model.askedFor else { return }
+            model.askedFor = nil
+            if !model.navigation.isActive { sheet = link == .car ? .car : nil }
         }
         .onChange(of: model.here, initial: true) {
             if shot == nil, let here = model.here { shot = MapShot.framing([here], minimum: 1_600) }
@@ -71,6 +69,7 @@ struct LobbyView: View {
         .onChange(of: showsWays) { showsWays ? showWays() : showFeatured() }
         .task(id: previewKey) { await loadPreview() }
         .task(id: showsWays) { await loadWayTimes() }
+        .task(id: model.featured?.id) { await model.loadWalk() }
         .task(id: model.state) {
             // Long enough to be seen, even when the answer comes at once.
             if model.state == .searching {
@@ -101,10 +100,11 @@ struct LobbyView: View {
         let shown = ParkingRanker.spread(model.ranked, keeping: featured, gap: 70, limit: 26)
         var contents = MapContents()
         contents.kerbs = model.kerbs
-        contents.pins = shown.map { spot in
+        // Only the target while a way is chosen, so that nothing covers the times.
+        contents.pins = (showsWays ? shown.filter { $0.id == featured?.id } : shown).map { spot in
             MapPin(id: spot.id, coordinate: spot.coordinate, isCarPark: spot.isCarPark, level: spot.level,
                    isTaken: model.isTaken(spot), isChosen: spot.id == featured?.id,
-                   text: spot.id == featured?.id ? plate(for: spot) : nil,
+                   text: spot.id == featured?.id && !showsWays ? plate(for: spot) : nil,
                    label: spot.name + ", " + model.status(of: spot))
         }
         if let preview {
@@ -117,7 +117,12 @@ struct LobbyView: View {
                 contents.wayTags = wayTags(preview)
             }
         }
-        if case .destination(_, let coordinate) = model.area { contents.destination = coordinate }
+        if case .destination(_, let coordinate) = model.area {
+            contents.destination = coordinate
+            if !showsWays, let walk = featured.flatMap({ model.walks[$0.id] }) {
+                contents.walk = MapRoute(number: "walk " + (featured?.id ?? ""), path: walk.path)
+            }
+        }
         contents.parkedCar = model.car.car?.coordinate
         contents.searchCentre = isScanning ? model.centre : nil
         contents.car = place.map { MapContents.Car(coordinate: $0.coordinate, heading: $0.heading) }
@@ -269,6 +274,14 @@ struct LobbyView: View {
                             showsWays.toggle()
                         }
                         .accessibilityIdentifier("home.ways")
+                    }
+                    ForEach(model.availableNeeds, id: \.self) { need in
+                        chip(need.symbol, t(need.nameKey), isOn: model.needs.contains(need)) {
+                            withAnimation(Motion.move) {
+                                if model.needs.remove(need) == nil { model.needs.insert(need) }
+                            }
+                        }
+                        .accessibilityIdentifier("need.\(need.rawValue)")
                     }
                     if let target = searchHereTarget {
                         chip("arrow.clockwise", t(.homeSearchHere)) { model.search(.mapArea(target)) }

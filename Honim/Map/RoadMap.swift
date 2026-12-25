@@ -22,7 +22,8 @@ struct RoadMap: UIViewRepresentable {
 
     func makeUIView(context: Context) -> MKMapView {
         let map = MKMapView()
-        let look = MKStandardMapConfiguration(elevationStyle: .realistic, emphasisStyle: .muted)
+        // Flat ground: over real hills the lines on the streets sink into the road here and there.
+        let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         look.pointOfInterestFilter = .excludingAll
         map.preferredConfiguration = look
         map.showsCompass = false
@@ -113,7 +114,7 @@ final class RoadMapDirector: NSObject {
         }
         if new.kerbs != old.kerbs { drawKerbs() }
         if new.route != old.route { drawRoute() }
-        if new.otherRoutes != old.otherRoutes { drawOtherRoutes() }
+        if new.otherRoutes != old.otherRoutes || new.walk != old.walk { drawOtherRoutes() }
         if new.wayTags != old.wayTags {
             map.removeAnnotations(wayTags)
             wayTags = new.wayTags.map { WayTagAnnotation($0) }
@@ -193,15 +194,23 @@ final class RoadMapDirector: NSObject {
     /// Under the chosen way, and without its white road.
     private func drawOtherRoutes() {
         forget(otherLines)
-        otherLines = contents.otherRoutes.flatMap { route -> [MKOverlay] in
+        func lines(_ route: MapRoute, _ looks: [LineStyle]) -> [MKOverlay] {
             let points = route.path.map(\.clCoordinate)
-            return [LineStyle(colour: .white, width: 13), LineStyle(colour: UIColor(red: 0.45, green: 0.58, blue: 0.8, alpha: 1), width: 9)]
-                .map { style in
-                    // One line of several, so that it does not grow with the chosen way.
-                    let line = MKMultiPolyline([MKPolyline(coordinates: points, count: points.count)])
-                    styles[ObjectIdentifier(line)] = style
-                    return line
-                }
+            return looks.map { style in
+                // A group of one line, so that it does not grow with the chosen way.
+                let line = MKMultiPolyline([MKPolyline(coordinates: points, count: points.count)])
+                styles[ObjectIdentifier(line)] = style
+                return line
+            }
+        }
+        let quiet = UIColor(red: 0.45, green: 0.58, blue: 0.8, alpha: 1)
+        otherLines = contents.otherRoutes.flatMap {
+            lines($0, [LineStyle(colour: .white, width: 13), LineStyle(colour: quiet, width: 9)])
+        }
+        if let walk = contents.walk {
+            // Round steps, as on other maps.
+            otherLines += lines(walk, [LineStyle(colour: .asphalt, width: 11, dash: [0.1, 15]),
+                                       LineStyle(colour: .white, width: 7, dash: [0.1, 15])])
         }
         map?.addOverlays(otherLines, level: .aboveRoads)
     }

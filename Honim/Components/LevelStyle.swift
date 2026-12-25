@@ -1,27 +1,7 @@
 import ParkingCore
 import SwiftUI
 
-/// The colours of the parking levels. Colour never stands alone: a word or a sign says the same.
 extension ParkingLevel {
-    var fill: Color {
-        switch self {
-        case .open: return Color("LevelOpen")
-        case .few: return Color("LevelFew")
-        case .full: return Color("LevelFull")
-        }
-    }
-
-    /// Text on top of `fill`.
-    var ink: Color { self == .few ? Color("Ink") : .white }
-
-    var symbol: String {
-        switch self {
-        case .open: return "checkmark"
-        case .few: return "exclamationmark"
-        case .full: return "xmark"
-        }
-    }
-
     var nameKey: TextKey {
         switch self {
         case .open: return .levelOpen
@@ -36,6 +16,24 @@ extension ParkingLevel {
         case .open: return 1
         case .few: return 4
         case .full: return 5
+        }
+    }
+}
+
+extension ParkingNeed {
+    var symbol: String {
+        switch self {
+        case .disabled: return "figure.roll"
+        case .charging: return "bolt.car.fill"
+        case .covered: return "umbrella.fill"
+        }
+    }
+
+    var nameKey: TextKey {
+        switch self {
+        case .disabled: return .needDisabled
+        case .charging: return .needCharging
+        case .covered: return .needCovered
         }
     }
 }
@@ -93,11 +91,12 @@ struct LevelBanner: View {
                     .background(ink, in: Circle())
             }
             VStack(alignment: .leading, spacing: -2) {
-                Text(model.status(of: spot))
-                    .font(.app(size: level == nil ? 19 : 29))
-                Text(model.source(of: spot) ?? model.localizer(.levelUnknown))
-                    .font(.app(.subheadline, .medium))
-                    .opacity(level == nil ? 0.72 : 1)
+                let isKnown = isTaken || level != nil
+                Text(isKnown ? model.status(of: spot) : model.localizer(.levelUnknown))
+                    .font(.app(size: isKnown ? 29 : 19))
+                if let line = isKnown ? model.source(of: spot) : spot.isCarPark ? nil : model.status(of: spot) {
+                    Text(line).font(.app(.subheadline, .medium)).opacity(isKnown ? 1 : 0.72)
+                }
             }
             .lineLimit(1)
             .minimumScaleFactor(0.65)
