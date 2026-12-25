@@ -74,7 +74,7 @@ final class AppModel {
     init() {
         let defaults = UserDefaults.standard
         voiceEnabled = defaults.object(forKey: "voiceEnabled") as? Bool ?? true
-        showsTraffic = defaults.object(forKey: "showsTraffic") as? Bool ?? true
+        showsTraffic = defaults.object(forKey: "showsTraffic") as? Bool ?? false
         carStyle = defaults.string(forKey: "carStyle").flatMap(CarStyle.init(rawValue:)) ?? .sun
         navigation = NavigationSession(localizer: localizer, location: location)
         navigation.isVoiceEnabled = { [weak self] in self?.voiceEnabled ?? false }

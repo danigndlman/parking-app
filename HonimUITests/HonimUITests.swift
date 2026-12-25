@@ -112,7 +112,7 @@ final class HonimUITests: XCTestCase {
         picture("11-swiped-he", app)
     }
 
-    func testSettingsAndGarage() {
+    func testChangesSettingsAndCar() {
         let app = launchLobby()
         app.buttons["home.search"].tap()
         XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 10))

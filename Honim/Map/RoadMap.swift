@@ -144,8 +144,8 @@ final class RoadMapDirector: NSObject {
                 kerbs.append(overlay)
             }
             if let level {
-                add(LineStyle(colour: .white, width: 9))
-                add(LineStyle(colour: level.uiFill, width: 5.5))
+                add(LineStyle(colour: .white, width: 12))
+                add(LineStyle(colour: level.uiFill, width: 8))
             } else {
                 // Blue and white blocks, like the kerb where parking is allowed.
                 add(LineStyle(colour: .white, width: 4.5, cap: .butt))
@@ -162,7 +162,7 @@ final class RoadMapDirector: NSObject {
         routeRenderers = []
         guard let map, let route = contents.route, route.path.count > 1 else { return }
         let points = route.path.map(\.clCoordinate)
-        let scale: CGFloat = drive == nil ? 1 : 1.75
+        let scale: CGFloat = drive == nil ? 1.2 : 2.7
         for style in [LineStyle(colour: .curb, width: 15 * scale), LineStyle(colour: .white, width: 10.5 * scale),
                       LineStyle(colour: .pin, width: 2.6 * scale, dash: [NSNumber(value: Double(8 * scale)),
                                                                           NSNumber(value: Double(8 * scale))], cap: .butt)] {

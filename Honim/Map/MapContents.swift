@@ -45,7 +45,7 @@ struct MapContents: Equatable {
     /// The driver's car. While driving, the map asks for its place itself.
     var car: Car?
     var carStyle = CarStyle.sun
-    var showsTraffic = true
+    var showsTraffic = false
     var isNight = false
 }
 
@@ -66,8 +66,11 @@ struct MapShot: Equatable {
             west = min(west, point.longitude)
             east = max(east, point.longitude)
         }
-        let size = Coordinate(latitude: south, longitude: west).distance(to: Coordinate(latitude: north, longitude: east))
+        // The screen is narrow, so places beside each other need more height than places in a row.
+        let corner = Coordinate(latitude: south, longitude: west)
+        let width = corner.distance(to: Coordinate(latitude: south, longitude: east))
+        let length = corner.distance(to: Coordinate(latitude: north, longitude: west))
         return MapShot(middle: Coordinate(latitude: (south + north) / 2, longitude: (west + east) / 2),
-                       distance: max(minimum, size * 3.6))
+                       distance: max(minimum, width * 5.4, length * 3.8))
     }
 }

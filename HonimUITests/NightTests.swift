@@ -7,6 +7,8 @@ final class NightTests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>", "-demoReports", "YES",
                                "-mapLight", "night"]
         app.launch()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
         XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
         sleep(4)
         picture("5-night-lobby-he", app)

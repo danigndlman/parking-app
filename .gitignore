@@ -6,3 +6,5 @@ build/
 .build/
 Honim.xcodeproj/
 Honim/Info.plist
+design/lib
+design/advert/screens

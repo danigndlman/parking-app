@@ -1,6 +1,6 @@
 # Store listing in English
 
-**Name (30 characters max):** Honim: Street Parking
+**Name (30 characters max):** Park & Ride: Street Parking
 
 **Subtitle (30 characters max):** Taken? Drive to the next one
 
@@ -10,7 +10,7 @@
 
 **Description:**
 
-Honim helps you find parking on the street or in a car park near you, or near your destination, and takes you there.
+Park & Ride helps you find parking on the street or in a car park near you, or near your destination, and takes you there.
 
 Arrived and the space is taken? One tap, and you are on your way to the next one.
 

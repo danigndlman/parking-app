@@ -6,7 +6,7 @@ Done with the `apple-appstore-reviewer` skill, from the source code. The app its
 
 ## Summary
 
-Honim finds the nearest car park, navigates to it and moves on to the next one when it is full. It needs no account, purchase or permission to open; location makes it useful.
+Park & Ride finds the nearest car park, navigates to it and moves on to the next one when it is full. It needs no account, purchase or permission to open; location makes it useful.
 
 | Priority | Area | Finding | Evidence | What to do | Status |
 |---|---|---|---|---|---|
@@ -17,7 +17,7 @@ Honim finds the nearest car park, navigates to it and moves on to the next one w
 | P1 | Claims | Drivers may expect live free spaces | `spot.disclaimer`, both listings | Said plainly in the app and the listing | Done |
 | P2 | Metadata | "Free" must not appear in listing or screenshots, even about spaces | English disclaimer said "free spaces" | Changed to "available spaces" | Done |
 | P2 | UX | Guidance pauses when the screen is locked | No background mode in `project.yml` | Screen stays on while driving; said in the listing | Done |
-| P2 | Name | "Honim" may be taken | Not checked in App Store Connect | Reserve the name early | Open |
+| P2 | Name | "Park & Ride" is a common phrase and may be taken or refused as a name; "חונים ונוסעים" is safer | Not checked in App Store Connect | Reserve the name early | Open |
 | P3 | Technical | Apple limits route requests | `AppModel.loadDriveTimes` | Six drive times per search | Done |
 
 ## Checked in the code
@@ -30,7 +30,7 @@ Honim finds the nearest car park, navigates to it and moves on to the next one w
 
 ## Notes for the reviewer (paste into App Store Connect)
 
-> Honim finds car parks near the user and navigates to them with MapKit. No account or purchase is needed.
+> Park & Ride finds car parks near the user and navigates to them with MapKit. No account or purchase is needed.
 > 1. Tap Continue and allow location. The card shows the nearest car park.
 > 2. Tap Navigate to start driving directions. "Full? Next car park" switches to the next nearest one.
 > 3. The car button saves a parking spot and can set a reminder.

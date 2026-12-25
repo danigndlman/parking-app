@@ -40,7 +40,8 @@ struct NavigationScreen: View {
 
     private var contents: MapContents {
         var contents = MapContents()
-        contents.kerbs = model.kerbs
+        // Only streets with a report, so that the way stands out.
+        contents.kerbs = model.kerbs.filter { $0.level != nil }
         if let spot {
             contents.pins = [MapPin(id: spot.id, coordinate: spot.coordinate, isCarPark: spot.isCarPark, level: spot.level,
                                     isChosen: true, text: spot.name, label: spot.name + ", " + model.status(of: spot))]
