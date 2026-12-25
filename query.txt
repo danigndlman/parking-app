@@ -1,0 +1,8 @@
+[out:json][timeout:170];
+area["ISO3166-1"="IL"][admin_level=2]->.il;
+(
+  way(area.il)[highway][~"^parking:(left|right|both)"~"."];
+  way(area.il)[highway][~"^parking:lane"~"."];
+  way(area.il)[amenity=parking][parking~"^(street_side|lane|on_kerb|half_on_kerb)$"];
+);
+out tags geom;

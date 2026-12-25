@@ -1,0 +1,22 @@
+name: Fetch street parking from OpenStreetMap
+on:
+  push:
+    branches: [street-data]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir out && cd out
+          for i in 1 2 3; do
+            curl -sS --fail --compressed -A "honim-build" https://overpass-api.de/api/interpreter --data-urlencode "data@../query.txt" -o raw.json && break
+            sleep 30
+          done
+          ls -lh; gzip raw.json
+          git init -q -b street-data-out && git add .
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Street parking from OpenStreetMap"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" street-data-out
