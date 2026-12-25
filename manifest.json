@@ -1,0 +1,113 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "E1787B47-613F-48D5-9E47-A4E826757F39.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "11-swiped-he_0_F9943AA3-C798-4B89-B9EB-A62FC9267962.png",
+        "timestamp" : 1798242593.774
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "0C1E320E-6009-4C69-9EE6-1FB89604CA19.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "11-need-covered-he_0_54434F4B-C29D-49AE-950D-B15641224F2E.png",
+        "timestamp" : 1798242570.702
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "FD7DF828-E60D-4510-B8CF-07201EEF6460.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "11-room-he_0_D48BFC1C-5332-4275-9693-CBB044042BB0.png",
+        "timestamp" : 1798242534.026
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "098D68DA-1494-427F-9F36-B559D515BDB4.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "11-streets-he_0_956F2984-21F0-4690-9E36-05683D2DE5B2.png",
+        "timestamp" : 1798242519.907
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "AD12FAD9-A34E-43D8-B605-700BB6EE2998.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "11-carParks-he_0_38B28297-8C45-429C-94BA-800216365805.png",
+        "timestamp" : 1798242507.232
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "4BD91EDF-9D0C-4838-86DB-5038A68B66A2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "11-all-he_0_13176032-062A-4C5D-BD31-CA42DAD7E169.png",
+        "timestamp" : 1798242491.114
+      }
+    ],
+    "testIdentifier" : "ParkAndRideUITests/testCarParksAndStreets()",
+    "testIdentifierURL" : "test://com.apple.xcode/ParkAndRide/ParkAndRideUITests/ParkAndRideUITests/testCarParksAndStreets"
+  },
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "F24F8AF8-59B5-4752-971E-8D1E4FE6F7B3.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "7-london-he_0_5F7047B1-ECFD-4097-A01E-B076B2190A37.png",
+        "timestamp" : 1798242761.053
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "F1DF137F-29B8-4798-A572-5805E63F6CA2.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "7-eilat-he_0_502A958B-B9B8-439B-A39D-F51E88B9ECB5.png",
+        "timestamp" : 1798242722.357
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "B281A287-AC4D-4E86-94E4-281514AB0D15.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "7-beersheba-he_0_E5053316-F474-4192-8FF7-EC57705E71DF.png",
+        "timestamp" : 1798242695.078
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "BD1078D6-8EE3-4262-9053-D8A8FBFBDB85.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "7-jerusalem-he_0_FBAFBB1A-A816-42ED-8367-9C247EBDB6D1.png",
+        "timestamp" : 1798242668.988
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "6879195B-7832-4D22-8F2A-5528C811A04A.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "7-haifa-he_0_A4A8096E-D6E9-41DC-B073-CEB53F6087DE.png",
+        "timestamp" : 1798242637.236
+      }
+    ],
+    "testIdentifier" : "ParkAndRideUITests/testFindsParkingInOtherCities()",
+    "testIdentifierURL" : "test://com.apple.xcode/ParkAndRide/ParkAndRideUITests/ParkAndRideUITests/testFindsParkingInOtherCities"
+  }
+]
