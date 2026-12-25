@@ -27,6 +27,9 @@ struct RoadMap: UIViewRepresentable {
         map.showsCompass = false
         map.showsUserLocation = false
         map.isPitchEnabled = true
+        // Until the driver's place is known. MapKit would start with a map of the world.
+        map.camera = MKMapCamera(lookingAtCenter: CLLocationCoordinate2D(latitude: 32.07, longitude: 34.79),
+                                 fromDistance: 9_000, pitch: 45, heading: 0)
         context.coordinator.attach(to: map)
         return map
     }

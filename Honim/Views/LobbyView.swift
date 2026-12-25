@@ -54,6 +54,9 @@ struct LobbyView: View {
                 model.locationChanged()
             }
         }
+        .onChange(of: model.here, initial: true) {
+            if shot == nil, let here = model.here { shot = MapShot.framing([here], minimum: 1_600) }
+        }
         .onChange(of: model.state) {
             if model.state == .searching { visibleCentre = nil }
             if model.state == .loaded { showFeatured() }
