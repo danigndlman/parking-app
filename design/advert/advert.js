@@ -1,5 +1,5 @@
 // The advert as a function of time: `frame(seconds)` draws one picture. `film.cjs` calls it.
-// The street and the phone are path traced beforehand (blender/street.py, blender/phone.py); here come the real screens and the words.
+// The street is real footage (street.py) and the phone is path traced beforehand (blender/phone.py); here come the real screens and the words.
 const $ = id => document.getElementById(id);
 const clamp = t => Math.min(1, Math.max(0, t)), mix = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); }, out = t => 1 - (1 - clamp(t)) ** 3;
@@ -8,7 +8,7 @@ const name = n => `${String(n).padStart(5, '0')}.jpg`, FPS = 24;
 const pictures = [];
 const put = (id, src) => { const e = $(id); if (e.getAttribute('src') !== src) { e.src = src; pictures.push(e.decode()); } };
 
-const LAPS = ['20:41', '20:48', '20:56'];
+const LAPS = ['23:31', '23:38', '23:46']; // the clock in the filmed car says 11:38
 function street(t) {
   show('street'); put('film', `/street/${name(Math.min(227, Math.round(t * FPS)))}`);
   const found = t >= 6, u = t - 6;
@@ -49,7 +49,7 @@ function brand(t) {
   const p = $('letter').firstElementChild; p.dataset.cut ??= p.getAttribute('d'); p.setAttribute('d', t > 1.1 ? p.dataset.cut : p.dataset.cut.replace('C730 100 800 122 862 164L1011 256V505L1052 517', 'C860 100 1052 240 1052 517'));
   const k = out((t - .95) / .6); $('logopin').style.transform = `translateY(${-120 * (1 - k)}px)`; $('logopin').style.opacity = clamp((t - .95) / .15); $('tail').style.opacity = clamp((t - 1.35) / .3);
   document.querySelector('.mark').style.transform = `scale(${1 + t * .005})`;
-  for (const [id, at] of [['name', 1.4], ['tag', 1.9], ['store', 2.4], ['credit', 2.4]]) $(id).style.opacity = out((t - at) / .6) * (id === 'credit' ? .6 : 1);
+  for (const [id, at] of [['name', 1.4], ['tag', 1.9], ['store', 2.4]]) $(id).style.opacity = out((t - at) / .6);
 }
 
 export const LENGTH = 30;
