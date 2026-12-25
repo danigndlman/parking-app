@@ -79,8 +79,9 @@ final class HonimUITests: XCTestCase {
     }
 
     /// Reports a space, and expects it on the main card. Away from the other tests'
-    /// streets, because the report stays on the phone for a while.
-    func testReportingASpace() {
+    /// streets, because the report stays on the phone for a while. Tests run by name, and
+    /// this one has to come before `testMainFlow…`, which takes the location permission away.
+    func testAReportedSpaceComesFirst() {
         move(to: (32.0905, 34.7800, 0), speed: 0)
         let app = launchLobby()
         app.buttons["home.report"].tap()

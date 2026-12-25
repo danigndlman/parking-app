@@ -23,6 +23,9 @@ final class TourTests: XCTestCase {
         app.buttons["car.leave"].tap()
         sleep(2)
         app.buttons["home.report"].tap()
-        sleep(4)
+        XCTAssertTrue(app.buttons["report.seen"].waitForExistence(timeout: 10))
+        sleep(3)
+        app.buttons["report.seen"].tap()
+        sleep(5)
     }
 }

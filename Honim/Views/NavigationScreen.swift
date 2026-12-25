@@ -16,7 +16,8 @@ struct NavigationScreen: View {
         @Bindable var model = model
         @Bindable var session = model.navigation
         Map(position: $camera) {
-            KerbLines(stretches: model.stretches)
+            // Fainter than in the lobby, so that the route stands out.
+            KerbLines(stretches: model.stretches, opacity: 0.4)
             if let line = session.lineAhead {
                 RouteLine(line: line, width: 15)
             }

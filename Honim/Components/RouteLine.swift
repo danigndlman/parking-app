@@ -5,11 +5,12 @@ import SwiftUI
 /// Blue and white, like the kerb: the streets where parking is allowed.
 struct KerbLines: MapContent {
     let stretches: [ParkingStretch]
+    var opacity = 0.75
 
     var body: some MapContent {
         ForEach(stretches, id: \.self) { stretch in
             MapPolyline(coordinates: stretch.path.map(\.clCoordinate))
-                .stroke(Color("CurbBlue").opacity(0.75), style: StrokeStyle(lineWidth: 4, dash: [9, 7]))
+                .stroke(Color("CurbBlue").opacity(opacity), style: StrokeStyle(lineWidth: 4, dash: [9, 7]))
         }
     }
 }
