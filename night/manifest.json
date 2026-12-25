@@ -1,0 +1,26 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5BE88E82-DDE6-4997-8300-42700B0FD914",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "A590596F-AA86-40B3-B83C-2FF492CBDA53.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "5-night-driving-he_0_3F3CCBE1-1D09-464A-8BB4-DF1CCB9277BE.png",
+        "timestamp" : 1798220878.838
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "5BE88E82-DDE6-4997-8300-42700B0FD914",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "2FCC51AC-AA65-4975-A9EA-33100790BE81.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "5-night-lobby-he_0_ED010507-8870-4A8C-908C-0CB0F950ED1F.png",
+        "timestamp" : 1798220872.505
+      }
+    ],
+    "testIdentifier" : "NightTests/testLobbyAndDrivingAtNight()",
+    "testIdentifierURL" : "test://com.apple.xcode/Honim/HonimUITests/NightTests/testLobbyAndDrivingAtNight"
+  }
+]
