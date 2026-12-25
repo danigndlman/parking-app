@@ -1,27 +1,16 @@
 import ParkingCore
 import SwiftUI
 
-/// A painted kerb: in the colour of the level, or blue and white where nobody has reported yet.
+/// The kerb where parking is allowed: painted blue and white.
 struct Kerb: View {
-    let level: ParkingLevel?
-    var isTaken = false
-    var height: CGFloat = 9
-
     var body: some View {
         Canvas { context, size in
-            let whole = Path(CGRect(origin: .zero, size: size))
-            if isTaken {
-                context.fill(whole, with: .color(.gray))
-            } else if let level {
-                context.fill(whole, with: .color(level.fill))
-            } else {
-                context.fill(whole, with: .color(Color("CurbBlue")))
-                for x in stride(from: 30.0, to: size.width, by: 60) {
-                    context.fill(Path(CGRect(x: x, y: 0, width: 30, height: size.height)), with: .color(Color("Paint")))
-                }
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color("CurbBlue")))
+            for x in stride(from: 30.0, to: size.width, by: 60) {
+                context.fill(Path(CGRect(x: x, y: 0, width: 30, height: size.height)), with: .color(Color("Paint")))
             }
         }
-        .frame(height: height)
+        .frame(height: 9)
         .accessibilityHidden(true)
     }
 }
@@ -33,7 +22,7 @@ struct RunningKerb: View {
 
     var body: some View {
         GeometryReader { geometry in
-            Kerb(level: nil)
+            Kerb()
                 .frame(width: geometry.size.width + 120)
                 .offset(x: isRunning ? 0 : -60)
                 .onAppear {
@@ -58,7 +47,7 @@ struct TripKerb: View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 Color("PanelFill")
-                Kerb(level: nil).frame(width: geometry.size.width)
+                Kerb().frame(width: geometry.size.width)
                     .mask(alignment: .leading) {
                         Rectangle().frame(width: geometry.size.width * min(1, max(0, fraction)))
                     }

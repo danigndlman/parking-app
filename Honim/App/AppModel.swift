@@ -29,11 +29,13 @@ final class AppModel {
     private(set) var carParks: [ParkingSpot] = []
     var filter: ParkingFilter = .all {
         didSet {
-            guard filter != oldValue else { return }
-            selectedID = nil
-            updateSpots()
-            timesTask?.cancel()
-            timesTask = Task { await loadDriveTimes() }
+            if filter != oldValue { filterChanged() }
+        }
+    }
+    /// Hides full places and those nobody knows about.
+    var onlyWithRoom = false {
+        didSet {
+            if onlyWithRoom != oldValue { filterChanged() }
         }
     }
     /// Everything around the centre, with what is known about it now.
@@ -79,6 +81,13 @@ final class AppModel {
         navigation = NavigationSession(localizer: localizer, location: location)
         navigation.isVoiceEnabled = { [weak self] in self?.voiceEnabled ?? false }
         navigation.nextSpot = { [weak self] current in self?.markTakenAndPickNext(current) }
+        #if DEBUG
+        // `-demoDestination "name,latitude,longitude"` opens the app with a search there, for the screen tests.
+        let demo = defaults.string(forKey: "demoDestination")?.split(separator: ",").map(String.init) ?? []
+        if demo.count == 3, let latitude = Double(demo[1]), let longitude = Double(demo[2]) {
+            search(.destination(name: demo[0], coordinate: Coordinate(latitude: latitude, longitude: longitude)))
+        }
+        #endif
     }
 
     // MARK: - Results
@@ -98,7 +107,16 @@ final class AppModel {
         return false
     }
 
-    private var spots: [ParkingSpot] { allSpots.filter(filter.includes) }
+    private var spots: [ParkingSpot] {
+        allSpots.filter { filter.includes($0) && (!onlyWithRoom || ($0.hasRoom && !isTaken($0))) }
+    }
+
+    private func filterChanged() {
+        selectedID = nil
+        updateSpots()
+        timesTask?.cancel()
+        timesTask = Task { await loadDriveTimes() }
+    }
 
     /// Puts the reports on the streets. Called whenever something changes, because the map
     /// asks for the result many times a second.
@@ -115,6 +133,7 @@ final class AppModel {
             ParkingKerb(stretch: stretch, level: board.reading(on: [stretch.name, stretch.englishName].compactMap { $0 },
                                                         near: stretch.path, at: now)?.level)
         }
+        .filter { !onlyWithRoom || $0.level == .open || $0.level == .few }
     }
 
     var ranked: [ParkingSpot] {

@@ -28,8 +28,8 @@ struct ParkingListView: View {
                 SpotBadge(spot: spot)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(spot.name).font(.app(.headline, .bold)).multilineTextAlignment(.leading)
-                    Text(model.status(of: spot) + (model.source(of: spot).map { ", " + $0 } ?? ""))
-                        .font(.app(.subheadline, .medium))
+                    LevelTag(spot: spot)
+                    if let source = model.source(of: spot) { Text(source).font(.app(.footnote, .medium)) }
                     SpotFacts(spot: spot)
                 }
                 Spacer(minLength: 0)

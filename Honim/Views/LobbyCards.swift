@@ -142,6 +142,11 @@ struct LobbyCards: View {
         if model.state == .failed {
             return Problem(title: t(.homeErrorTitle), text: t(.homeErrorText), button: t(.commonRetry)) { model.retry() }
         }
+        if model.state == .loaded, model.featured == nil, model.onlyWithRoom {
+            return Problem(title: t(.homeNoRoomTitle), text: t(.homeNoRoomText), button: t(.homeShowAll)) {
+                withAnimation(Motion.move) { model.onlyWithRoom = false }
+            }
+        }
         if model.state == .loaded, model.featured == nil {
             return Problem(title: t(.homeEmptyTitle), text: t(.homeEmptyText), button: t(.homeSearch)) {
                 sheet = .search(.destination)
@@ -176,9 +181,8 @@ struct SpotCard: View {
     private var t: Localizer { model.localizer }
 
     var body: some View {
-        let isTaken = model.isTaken(spot)
         VStack(spacing: 0) {
-            Kerb(level: spot.level, isTaken: isTaken)
+            LevelBanner(spot: spot, isActive: isShown)
             VStack(spacing: 12) {
                 HStack(alignment: .top, spacing: 12) {
                     StreetPhoto(coordinate: spot.coordinate, isWanted: isShown)
@@ -190,15 +194,7 @@ struct SpotCard: View {
                     Spacer(minLength: 0)
                     if let time = model.driveTimes[spot.id] { minutes(time) }
                 }
-                HStack(spacing: 12) {
-                    BayMeter(level: isTaken ? nil : spot.level, isActive: isShown, height: 44)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(model.status(of: spot)).font(.app(.headline, .bold)).lineLimit(1).minimumScaleFactor(0.75)
-                        Text(model.source(of: spot) ?? t(.levelUnknown)).font(.app(.footnote)).opacity(0.72)
-                            .lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    Spacer(minLength: 0)
-                }
+                .frame(height: 62)
                 Button(action: go) {
                     RoadLabel(text: t(.lobbyGo))
                 }

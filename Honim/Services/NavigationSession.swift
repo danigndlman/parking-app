@@ -95,12 +95,77 @@ final class NavigationSession {
 
     var remainingTime: TimeInterval? {
         guard let route, let progress else { return nil }
-        return route.travelTime * (1 - progress.fraction)
+        return route.time * (1 - progress.fraction)
+    }
+
+    // MARK: - A faster way
+
+    struct FasterWay {
+        let route: DrivingRoute
+        let minutesSaved: Int
+        let spotID: String
+    }
+
+    /// Offered to the driver, who can take it with one tap.
+    private(set) var fasterWay: FasterWay?
+    @ObservationIgnored private var fasterTask: Task<Void, Never>?
+    @ObservationIgnored private var lastFasterCheck = Date()
+
+    func takeFasterWay() {
+        guard let way = fasterWay, way.spotID == spot?.id else { return }
+        lastRouteAt = Date()
+        offRouteCount = 0
+        follow(way.route)
+    }
+
+    func declineFasterWay() { fasterWay = nil }
+
+    private func forgetFasterWay() {
+        fasterTask?.cancel()
+        fasterTask = nil
+        fasterWay = nil
+        lastFasterCheck = Date()
+    }
+
+    /// Every few minutes on a longer drive, because it takes several requests to Apple.
+    private func lookForFasterWay(from here: Coordinate) {
+        #if DEBUG
+        let isDemo = UserDefaults.standard.bool(forKey: "demoFasterWay")
+        #else
+        let isDemo = false
+        #endif
+        guard fasterTask == nil, fasterWay == nil, let spot, let tracker, let progress,
+              progress.distanceFromRoute < 35, (remainingTime ?? 0) > 360,
+              Date().timeIntervalSince(lastFasterCheck) > (isDemo ? 4 : 240) else { return }
+        lastFasterCheck = Date()
+        let ahead = tracker.pathAhead(of: progress)
+        let number = routeNumber
+        fasterTask = Task {
+            defer { if number == routeNumber { fasterTask = nil } }
+            guard let found = try? await RouteService.routes(from: here, to: spot.coordinate), !Task.isCancelled else { return }
+            let others = found.filter { RouteChoice.point(of: $0.path, apartFrom: [ahead]) != nil }.prefix(2)
+            guard !others.isEmpty else { return }
+            var ways: [(path: [Coordinate], length: Double)] = [(ahead, progress.remaining)]
+            for route in others { ways.append((route.path, route.length)) }
+            let times = await RouteService.trafficTimes(of: ways)
+            guard !Task.isCancelled, number == routeNumber, phase == .driving else { return }
+            let known = zip(others, times.dropFirst()).compactMap { route, time in time.map { (route, $0) } }
+            guard var best = known.min(by: { $0.1 < $1.1 }) ?? (isDemo ? others.first.map { ($0, $0.idealTime) } : nil) else { return }
+            best.0.trafficTime = best.1
+            let saved = times[0].flatMap { RouteChoice.minutesSaved(from: $0, to: best.1) }
+            // A recording cannot wait for real traffic.
+            guard let minutes = saved ?? (isDemo ? 3 : nil) else { return }
+            fasterWay = FasterWay(route: best.0, minutesSaved: minutes, spotID: spot.id)
+            speak(localizer(.navSpeakFaster, minutes))
+            try? await Task.sleep(for: .seconds(Motion.time(30)))
+            if !Task.isCancelled, number == routeNumber { fasterWay = nil }
+        }
     }
 
     /// `known` is a route from here that was already loaded.
     func start(to spot: ParkingSpot, by known: DrivingRoute? = nil) {
         self.spot = spot
+        forgetFasterWay()
         route = nil
         progress = nil
         tracker = nil
@@ -134,6 +199,7 @@ final class NavigationSession {
 
     func end() {
         routeTask?.cancel()
+        forgetFasterWay()
         #if DEBUG
         DemoDrive.stop()
         #endif
@@ -179,6 +245,8 @@ final class NavigationSession {
         if let next = announcer.update(progress: progress, maneuvers: tracker.maneuvers, speed: speed) {
             announce(next)
         }
+        if let way = fasterWay, !RouteChoice.passes(here, way.route.path) { fasterWay = nil }
+        lookForFasterWay(from: here)
     }
 
     // MARK: - Private
@@ -208,6 +276,7 @@ final class NavigationSession {
         route = new
         tracker = RouteTracker(steps: new.steps)
         routeNumber += 1
+        forgetFasterWay()
         motion = DriveMotion()
         announcer = Announcer()
         phase = .driving
@@ -228,6 +297,7 @@ final class NavigationSession {
     private func arrive() {
         routeTask?.cancel()
         routeTask = nil
+        forgetFasterWay()
         phase = .arrived
         speak(localizer(spot?.isCarPark == true ? .navSpeakArrivedCarPark : .navSpeakArrived))
     }

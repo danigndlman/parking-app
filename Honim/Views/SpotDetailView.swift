@@ -16,7 +16,7 @@ struct SpotDetailView: View {
             HStack(spacing: 16) {
                 BayMeter(level: isTaken ? nil : spot.level, ink: colours.ink, height: 56)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.status(of: spot)).font(.app(.title3, .heavy))
+                    Text(model.status(of: spot)).font(.app(.title, .heavy)).lineLimit(2).minimumScaleFactor(0.6)
                     Text(model.source(of: spot) ?? t(.levelUnknown)).font(.app(.subheadline, .medium))
                 }
                 Spacer(minLength: 0)
@@ -32,6 +32,11 @@ struct SpotDetailView: View {
             facts(t)
             Rows {
                 Menu { OpenInButtons(spot: spot) } label: { ActionRow(t(.spotOpenIn), "arrow.up.forward.app.fill") }
+                Button { model.places.toggleFavourite(place) } label: {
+                    let isFavourite = model.places.saved.isFavourite(place)
+                    ActionRow(t(isFavourite ? .spotUnfavourite : .spotFavourite), isFavourite ? "star.slash.fill" : "star.fill")
+                }
+                .accessibilityIdentifier("spot.favourite")
                 Button { model.toggleTaken(spot) } label: {
                     ActionRow(isTaken ? t(.spotUnmarkTaken) : t(.spotMarkTaken), isTaken ? "arrow.uturn.backward" : "nosign")
                 }
@@ -48,6 +53,8 @@ struct SpotDetailView: View {
             street = try? await MKLookAroundSceneRequest(coordinate: spot.coordinate.clCoordinate).scene
         }
     }
+
+    private var place: Place { Place(name: spot.name, coordinate: spot.coordinate) }
 
     private func facts(_ t: Localizer) -> some View {
         Rows {

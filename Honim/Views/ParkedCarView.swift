@@ -50,6 +50,9 @@ struct ParkedCarView: View {
             RoadLabel(text: t(.carWalk))
         }
         .buttonStyle(MainActionStyle())
+        ShareLink(item: shareText(car, t)) { Label(t(.carShare), systemImage: "square.and.arrow.up") }
+            .buttonStyle(MainActionStyle(isQuiet: true))
+            .accessibilityIdentifier("car.share")
         Button {
             model.report(.leaving)
             dismiss()
@@ -131,6 +134,11 @@ struct ParkedCarView: View {
             }
             .accessibilityElement(children: .combine)
         }
+    }
+
+    private func shareText(_ car: ParkedCar, _ t: Localizer) -> String {
+        [t(.carShareText), car.placeName, car.note, NavigationLinks.map(of: car.coordinate)?.absoluteString]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
     private func activeReminder(_ car: ParkedCar) -> Date? {

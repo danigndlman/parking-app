@@ -32,6 +32,14 @@ public struct SavedPlaces: Codable, Equatable, Sendable {
         recent = Array(recent.prefix(SavedPlaces.recentLimit))
     }
 
+    /// Recent places that have no button of their own yet.
+    public var otherRecent: [Place] {
+        let known = [home, work].compactMap { $0 } + favourites
+        return recent.filter { place in !known.contains { $0.isSame(as: place) } }
+    }
+
+    public func isFavourite(_ place: Place) -> Bool { favourites.contains { $0.isSame(as: place) } }
+
     public mutating func clearRecent() { recent = [] }
 
     public mutating func addFavourite(_ place: Place) {
@@ -40,6 +48,6 @@ public struct SavedPlaces: Codable, Equatable, Sendable {
     }
 
     public mutating func removeFavourite(_ place: Place) {
-        favourites.removeAll { $0 == place }
+        favourites.removeAll { $0.isSame(as: place) }
     }
 }

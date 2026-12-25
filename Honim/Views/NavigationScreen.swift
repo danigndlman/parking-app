@@ -30,6 +30,7 @@ struct NavigationScreen: View {
             .overlay(alignment: .top) { banner }
             .overlay(alignment: .bottom) { panel }
             .animation(Motion.fade, value: session.phase)
+            .animation(Motion.land, value: session.fasterWay?.minutesSaved)
             .sensoryFeedback(.success, trigger: session.phase) { _, phase in phase == .arrived }
             .onChange(of: session.spot) { isFollowing = true }
             .alert(t(.navNoMore), isPresented: $session.ranOutOfSpots) {
@@ -48,6 +49,9 @@ struct NavigationScreen: View {
         }
         if session.route != nil {
             contents.route = MapRoute(number: "\(session.routeNumber)", path: session.path)
+        }
+        if let way = session.fasterWay {
+            contents.otherRoutes = [MapRoute(number: "faster \(session.routeNumber)", path: way.route.path)]
         }
         contents.carStyle = model.carStyle
         contents.showsTraffic = model.showsTraffic
@@ -131,6 +135,7 @@ struct NavigationScreen: View {
 
     private var panel: some View {
         VStack(spacing: 12) {
+            if session.phase == .driving, let way = session.fasterWay { offer(way) }
             if session.phase == .driving {
                 HStack(alignment: .bottom) {
                     speedometer
@@ -169,6 +174,35 @@ struct NavigationScreen: View {
             .padding(.horizontal, 12)
         }
         .padding(.bottom, 4)
+    }
+
+    /// Another way, drawn on the map too. It leaves by itself.
+    private func offer(_ way: NavigationSession.FasterWay) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: "arrow.triangle.branch").font(.title2.weight(.heavy)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(t(.navFaster)).font(.app(.title3, .heavy))
+                    Text(t(.navFasterText, way.minutesSaved)).font(.app(.subheadline, .medium)).opacity(0.85)
+                }
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                Button { session.declineFasterWay() } label: { square("xmark") }
+                    .buttonStyle(PressStyle())
+                    .accessibilityLabel(t(.commonClose))
+            }
+            Button(t(.navFasterTake)) { session.takeFasterWay() }
+                .buttonStyle(MainActionStyle())
+                .accessibilityIdentifier("nav.faster")
+        }
+        .padding(14)
+        .foregroundStyle(Color("Paint"))
+        .background(Color("Panel"), in: Plate(22))
+        .overlay { Plate(22).strokeBorder(Color("CurbBlue"), lineWidth: 3) }
+        .shadow(color: .black.opacity(0.3), radius: 14, y: 4)
+        .padding(.horizontal, 12)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
     /// How full is this street? One tap, without reading.
@@ -243,7 +277,7 @@ struct NavigationScreen: View {
                 SpotBadge(spot: spot)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(spot.name).font(.app(.headline, .bold))
-                    Text(model.status(of: spot)).font(.app(.subheadline)).opacity(0.75)
+                    LevelTag(spot: spot)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

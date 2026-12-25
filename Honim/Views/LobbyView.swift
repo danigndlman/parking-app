@@ -17,6 +17,8 @@ struct LobbyView: View {
     @State private var visibleCentre: Coordinate?
     @State private var isScanning = false
     @State private var preview: RoutePreview?
+    /// The whole way with the other ways beside it, to choose from.
+    @State private var showsWays = false
     @State private var sheet: Sheet?
     /// iOS cannot open the driving screen until the sheet has closed.
     @State private var spotToNavigate: ParkingSpot?
@@ -28,6 +30,7 @@ struct LobbyView: View {
         ZStack {
             RoadMap(contents: contents, shot: shot, insets: EdgeInsets(top: 130, leading: 0, bottom: 336, trailing: 0),
                     select: { id in withAnimation(Motion.move) { model.selectedID = id } },
+                    chooseWay: { preview?.choose($0) },
                     moved: { centre, byHand in if byHand { visibleCentre = centre } })
                 .ignoresSafeArea()
             VStack(spacing: 10) {
@@ -61,8 +64,13 @@ struct LobbyView: View {
             if model.state == .searching { visibleCentre = nil }
             if model.state == .loaded { showFeatured() }
         }
-        .onChange(of: model.featured?.id) { showFeatured() }
+        .onChange(of: model.featured?.id) {
+            showsWays = false
+            showFeatured()
+        }
+        .onChange(of: showsWays) { showsWays ? showWays() : showFeatured() }
         .task(id: previewKey) { await loadPreview() }
+        .task(id: showsWays) { await loadWayTimes() }
         .task(id: model.state) {
             // Long enough to be seen, even when the answer comes at once.
             if model.state == .searching {
@@ -96,18 +104,43 @@ struct LobbyView: View {
         contents.pins = shown.map { spot in
             MapPin(id: spot.id, coordinate: spot.coordinate, isCarPark: spot.isCarPark, level: spot.level,
                    isTaken: model.isTaken(spot), isChosen: spot.id == featured?.id,
-                   text: spot.id == featured?.id ? model.driveTimes[spot.id].map { t.minutes($0) } : nil,
+                   text: spot.id == featured?.id ? plate(for: spot) : nil,
                    label: spot.name + ", " + model.status(of: spot))
         }
-        contents.route = preview.map { MapRoute(number: $0.spotID + "\($0.origin.latitude)", path: $0.line.map { Coordinate($0) }) }
+        if let preview {
+            let ways = preview.routes.enumerated().map { index, way in
+                MapRoute(number: preview.spotID + "\(preview.origin.latitude) \(index)", path: way.path)
+            }
+            contents.route = ways[preview.chosen]
+            if showsWays {
+                contents.otherRoutes = ways.enumerated().filter { $0.offset != preview.chosen }.map(\.element)
+                contents.wayTags = wayTags(preview)
+            }
+        }
         if case .destination(_, let coordinate) = model.area { contents.destination = coordinate }
         contents.parkedCar = model.car.car?.coordinate
         contents.searchCentre = isScanning ? model.centre : nil
         contents.car = place.map { MapContents.Car(coordinate: $0.coordinate, heading: $0.heading) }
         contents.carStyle = model.carStyle
-        contents.showsTraffic = model.showsTraffic
+        contents.showsTraffic = model.showsTraffic || showsWays
         contents.isNight = MapLight.isNight(at: model.centre)
         return contents
+    }
+
+    /// How full it is, and how far to drive.
+    private func plate(for spot: ParkingSpot) -> String? {
+        let parts = [model.isTaken(spot) ? nil : spot.level.map { t($0.nameKey) }, model.driveTimes[spot.id].map { t.minutes($0) }]
+        let text = parts.compactMap { $0 }.joined(separator: ", ")
+        return text.isEmpty ? nil : text
+    }
+
+    private func wayTags(_ preview: RoutePreview) -> [WayTag] {
+        preview.routes.indices.compactMap { index in
+            let others = preview.routes.indices.filter { $0 != index }.map { preview.routes[$0].path }
+            return RouteChoice.point(of: preview.routes[index].path, apartFrom: others).map {
+                WayTag(index: index, coordinate: $0, text: t.minutes(preview.routes[index].time), isChosen: index == preview.chosen)
+            }
+        }
     }
 
     /// On the road when the GPS position is beside it.
@@ -149,16 +182,34 @@ struct LobbyView: View {
             return
         }
         if preview?.spotID != spot.id { preview = nil }
+        let chosenName = preview.flatMap { $0.chosen > 0 ? $0.route.name : nil }
         // Waits a moment, because Apple limits how often routes can be requested.
         try? await Task.sleep(for: .milliseconds(450))
         guard !Task.isCancelled else { return }
-        let route = try? await RouteService.route(from: here, to: spot.coordinate)
+        let routes = try? await RouteService.routes(from: here, to: spot.coordinate)
         guard !Task.isCancelled else { return }
-        preview = route.map { RoutePreview($0, from: here, to: spot) }
-        // The way can be much longer than the straight line.
-        if model.area == .aroundMe, let line = preview?.line, let whole = MapShot.framing(line.map { Coordinate($0) }) {
+        preview = routes.flatMap { RoutePreview($0, from: here, to: spot, keeping: chosenName) }
+        if preview?.hasChoice != true { showsWays = false }
+        if showsWays {
+            await loadWayTimes()
+        } else if model.area == .aroundMe, let path = preview?.route.path, let whole = MapShot.framing(path) {
+            // The way can be much longer than the straight line.
             shot = whole
         }
+    }
+
+    private func showWays() {
+        guard let preview else { return }
+        shot = MapShot.framing(preview.routes.flatMap(\.path))
+    }
+
+    /// Asked for only when the driver wants to choose, because it takes several requests.
+    private func loadWayTimes() async {
+        guard showsWays, let asked = preview else { return }
+        let times = await RouteService.trafficTimes(of: asked.routes.map { ($0.path, $0.length) })
+        guard !Task.isCancelled, preview?.spotID == asked.spotID, preview?.origin == asked.origin else { return }
+        // Times with and without traffic cannot be compared, so it is all of them or none.
+        if times.allSatisfy({ $0 != nil }) { preview?.set(times) }
     }
 
     // MARK: - Screens
@@ -173,7 +224,11 @@ struct LobbyView: View {
         let isFresh = preview.map { shown in
             shown.spotID == spot.id && model.here.map { $0.distance(to: shown.origin) < 60 } == true
         } ?? false
-        model.navigation.start(to: spot, by: isFresh ? preview?.route : nil)
+        var known = isFresh ? preview?.route : nil
+        // The estimate with traffic is for the best way.
+        if preview?.chosen == 0, known?.trafficTime == nil { known?.trafficTime = model.driveTimes[spot.id] }
+        showsWays = false
+        model.navigation.start(to: spot, by: known)
     }
 
     private func startPendingNavigation() {
@@ -202,16 +257,45 @@ struct LobbyView: View {
     // MARK: - Search another area
 
     private var chips: some View {
-        HStack(spacing: 10) {
-            if model.area != .aroundMe {
-                chip("location.fill", t(.homeNearMe)) { model.search(.aroundMe) }
+        VStack(alignment: .leading, spacing: 8) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    chip("checkmark", t(.filterRoom), isOn: model.onlyWithRoom, tint: Color("LevelOpen")) {
+                        withAnimation(Motion.move) { model.onlyWithRoom.toggle() }
+                    }
+                    .accessibilityIdentifier("filter.room")
+                    if let preview, preview.hasChoice {
+                        chip("arrow.triangle.branch", t(.waysChoose, preview.routes.count), isOn: showsWays, tint: Color("CurbBlue")) {
+                            showsWays.toggle()
+                        }
+                        .accessibilityIdentifier("home.ways")
+                    }
+                    if let target = searchHereTarget {
+                        chip("arrow.clockwise", t(.homeSearchHere)) { model.search(.mapArea(target)) }
+                    }
+                    if model.area != .aroundMe {
+                        chip("location.fill", t(.homeNearMe)) { model.search(.aroundMe) }
+                    }
+                }
             }
-            if let target = searchHereTarget {
-                chip("arrow.clockwise", t(.homeSearchHere)) { model.search(.mapArea(target)) }
+            .contentMargins(.horizontal, 12, for: .scrollContent)
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+            if showsWays, preview?.route.trafficTime != nil {
+                Text(t(.waysNote))
+                    .font(.app(.footnote, .semibold))
+                    .foregroundStyle(Color("Paint"))
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 28)
+                    .background(Color("Panel"), in: Plate(9))
+                    .padding(.horizontal, 12)
+                    .transition(.opacity)
             }
         }
         .animation(Motion.land, value: searchHereTarget)
         .animation(Motion.land, value: model.area)
+        .animation(Motion.land, value: preview?.hasChoice)
+        .animation(Motion.fade, value: showsWays)
     }
 
     /// Offered only when the map was moved well away from the last search.
@@ -221,17 +305,21 @@ struct LobbyView: View {
         return centre.distance(to: visibleCentre) > 1_200 ? visibleCentre : nil
     }
 
-    private func chip(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+    /// White, or in its own colour while it is switched on.
+    private func chip(_ symbol: String, _ label: String, isOn: Bool = false, tint: Color = Color("CurbBlue"),
+                      action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(label, systemImage: symbol)
                 .font(.app(.subheadline, .bold))
-                .foregroundStyle(Color("Ink"))
-                .padding(.horizontal, 16)
+                .lineLimit(1)
+                .foregroundStyle(isOn ? .white : Color("Ink"))
+                .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .background(Color("Paint"), in: Plate(12))
+                .background(isOn ? tint : Color("Paint"), in: Plate(12))
                 .shadow(color: .black.opacity(0.22), radius: 6, y: 3)
         }
         .buttonStyle(PressStyle())
+        .accessibilityAddTraits(isOn ? .isSelected : [])
         .transition(.scale(scale: 0.7).combined(with: .opacity))
     }
 }

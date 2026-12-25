@@ -27,6 +27,14 @@ struct MapRoute: Equatable {
     static func == (a: MapRoute, b: MapRoute) -> Bool { a.number == b.number }
 }
 
+/// The time of one of several ways, written where it runs apart from the others.
+struct WayTag: Equatable {
+    let index: Int
+    let coordinate: Coordinate
+    let text: String
+    let isChosen: Bool
+}
+
 /// What the map shows. The map changes only the parts that differ from before.
 struct MapContents: Equatable {
     struct Car: Equatable {
@@ -37,6 +45,9 @@ struct MapContents: Equatable {
     var kerbs: [ParkingKerb] = []
     var pins: [MapPin] = []
     var route: MapRoute?
+    /// The ways that were not chosen, and the times of all of them.
+    var otherRoutes: [MapRoute] = []
+    var wayTags: [WayTag] = []
     /// Where the driver is going, when parking is looked for around it.
     var destination: Coordinate?
     var parkedCar: Coordinate?

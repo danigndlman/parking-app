@@ -83,6 +83,7 @@ struct LobbyTop: View {
                 place(t(.lobbyHome), "house.fill", model.places.saved.home, .home)
                 place(t(.lobbyWork), "briefcase.fill", model.places.saved.work, .work)
                 ForEach(model.places.saved.favourites) { place($0.name, "star.fill", $0, .favourite) }
+                ForEach(model.places.saved.otherRecent.prefix(3)) { recent($0) }
                 tile(t(.lobbyAdd), "plus") { sheet = .search(.favourite) }
                     .accessibilityLabel(t(.placeAddFavourite))
             }
@@ -103,6 +104,11 @@ struct LobbyTop: View {
                 Button(t(.placeRemove), role: .destructive) { remove(place, purpose) }
             }
         }
+    }
+
+    private func recent(_ place: Place) -> some View {
+        tile(place.name, "clock.arrow.circlepath", isSet: true) { model.go(to: place) }
+            .contextMenu { Button(t(.spotFavourite)) { model.places.toggleFavourite(place) } }
     }
 
     private func remove(_ place: Place, _ purpose: PlacePurpose) {

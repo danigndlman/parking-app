@@ -28,6 +28,10 @@ final class PlacesStore {
         }
     }
 
+    func toggleFavourite(_ place: Place) {
+        change { $0.isFavourite(place) ? $0.removeFavourite(place) : $0.addFavourite(place) }
+    }
+
     func store(_ place: Place, as purpose: PlacePurpose) {
         change {
             switch purpose {

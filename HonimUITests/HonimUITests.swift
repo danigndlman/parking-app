@@ -107,9 +107,39 @@ final class HonimUITests: XCTestCase {
             picture("11-\(filter)-he", app)
         }
         app.buttons["filter.all"].tap()
+        app.buttons["filter.room"].tap()
+        XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 10))
+        sleep(4)
+        picture("11-room-he", app)
+        app.buttons["filter.room"].tap()
         app.descendants(matching: .any)["home.featured"].firstMatch.swipeRight()
         sleep(4)
         picture("11-swiped-he", app)
+    }
+
+    /// A long drive has several ways. `-demoFasterWay` offers one without waiting for a jam.
+    func testChoosesAWay() {
+        let points = TelAvivDrive.points
+        move(to: points[0], speed: 0)
+        let app = launchLobby(with: ["-demoDestination", "ירושלים,31.7820,35.2190", "-demoFasterWay", "YES"])
+        XCTAssertTrue(app.buttons["home.ways"].waitForExistence(timeout: 30))
+        app.buttons["home.ways"].tap()
+        sleep(12)
+        picture("12-ways-he", app)
+        let other = app.buttons["way.1"]
+        if other.exists { other.tap() }
+        sleep(3)
+        picture("12-other-way-he", app)
+        app.buttons["home.navigate"].tap()
+        XCTAssertTrue(app.buttons["nav.end"].waitForExistence(timeout: 30))
+        for point in points.prefix(40) where !app.buttons["nav.faster"].exists {
+            move(to: point, speed: 3)
+            sleep(1)
+        }
+        picture("12-faster-he", app)
+        if app.buttons["nav.faster"].exists { app.buttons["nav.faster"].tap() }
+        sleep(4)
+        picture("12-took-it-he", app)
     }
 
     func testChangesSettingsAndCar() {

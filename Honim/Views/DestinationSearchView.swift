@@ -80,8 +80,16 @@ struct DestinationSearchView: View {
             }
             Rows {
                 ForEach(places) { place in
+                    let isFavourite = model.places.saved.isFavourite(place)
                     Button { use(place) } label: { line(place.name, "", "clock.arrow.circlepath") }
                         .buttonStyle(PressStyle())
+                        .overlay(alignment: .trailing) {
+                            Button { model.places.toggleFavourite(place) } label: {
+                                Image(systemName: isFavourite ? "star.fill" : "star")
+                                    .font(.headline).frame(width: 52, height: 52).contentShape(Rectangle())
+                            }
+                            .accessibilityLabel(t(isFavourite ? .spotUnfavourite : .spotFavourite))
+                        }
                 }
             }
         }

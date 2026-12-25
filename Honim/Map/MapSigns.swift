@@ -98,7 +98,9 @@ final class PinView: MKAnnotationView {
 
     private func arrange(_ pin: MapPin) {
         let fill = pin.isTaken ? UIColor.systemGray : pin.level?.uiFill ?? .curb
-        let width: CGFloat = pin.isChosen ? 50 : pin.level == nil ? 21 : 31
+        // A known level is large and carries its sign; the others stay in the background.
+        let level = pin.isTaken ? nil : pin.level
+        let width: CGFloat = pin.isChosen ? 54 : level == nil ? 19 : 40
         let height = (width * 1.32).rounded()
         label.text = pin.isChosen ? pin.text : nil
         let textWidth = label.text == nil ? 0 : min(170, label.sizeThatFits(CGSize(width: 400, height: 40)).width.rounded(.up))
@@ -117,10 +119,12 @@ final class PinView: MKAnnotationView {
         CATransaction.commit()
         let hole = width * 0.64
         disc.frame = CGRect(x: head.midX - hole / 2, y: (width - hole) / 2, width: hole, height: hole)
-        disc.layer.cornerRadius = hole / 2
+        // A square sign for a car park, a round one for a street.
+        disc.layer.cornerRadius = pin.isCarPark ? hole * 0.24 : hole / 2
         icon.frame = disc.bounds
-        icon.image = UIImage(systemName: pin.isCarPark ? "parkingsign" : "road.lanes",
-                             withConfiguration: UIImage.SymbolConfiguration(pointSize: hole * 0.56, weight: .heavy))
+        icon.image = UIImage(systemName: level?.symbol ?? (pin.isCarPark ? "parkingsign" : "road.lanes"),
+                             withConfiguration: UIImage.SymbolConfiguration(pointSize: hole * (level == nil ? 0.56 : 0.64),
+                                                                            weight: level == nil ? .heavy : .black))
         icon.tintColor = pin.level == .few && !pin.isTaken ? .ink : fill
         plate.isHidden = textWidth == 0
         let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
@@ -139,6 +143,51 @@ final class PinView: MKAnnotationView {
             self.transform = .identity
             self.alpha = 1
         }
+    }
+}
+
+// MARK: - Several ways
+
+final class WayTagAnnotation: NSObject, MKAnnotation {
+    let tag: WayTag
+    var coordinate: CLLocationCoordinate2D { tag.coordinate.clCoordinate }
+
+    init(_ tag: WayTag) { self.tag = tag }
+}
+
+/// The time of a way, beside its road. The chosen one is white.
+final class WayTagView: MKAnnotationView {
+    static let reuse = "way"
+    private let plate = UILabel()
+
+    override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
+        super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
+        plate.font = .app(size: 18, .bold)
+        plate.textAlignment = .center
+        plate.layer.cornerRadius = 11
+        plate.layer.cornerCurve = .continuous
+        plate.layer.borderWidth = 2
+        plate.clipsToBounds = true
+        addSubview(plate)
+        isAccessibilityElement = true
+        displayPriority = .required
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    func show(_ tag: WayTag) {
+        plate.text = tag.text
+        plate.textColor = tag.isChosen ? .ink : .paint
+        plate.backgroundColor = tag.isChosen ? .paint : .asphalt
+        plate.layer.borderColor = (tag.isChosen ? UIColor.curb : .paint).cgColor
+        let width = plate.sizeThatFits(CGSize(width: 200, height: 40)).width.rounded(.up) + 22
+        // Larger than the plate, for the finger.
+        bounds = CGRect(x: 0, y: 0, width: max(48, width), height: 48)
+        plate.frame = CGRect(x: (bounds.width - width) / 2, y: 6, width: width, height: 36)
+        zPriority = tag.isChosen ? .defaultSelected : .defaultUnselected
+        accessibilityLabel = tag.text
+        accessibilityIdentifier = "way.\(tag.index)"
+        accessibilityTraits = tag.isChosen ? [.button, .selected] : .button
     }
 }
 

@@ -14,6 +14,7 @@ struct RoadMap: UIViewRepresentable {
     /// Parts of the screen covered by panels.
     var insets = EdgeInsets()
     var select: (String) -> Void = { _ in }
+    var chooseWay: (Int) -> Void = { _ in }
     /// Called with the new middle after the map has been moved, and with whether a finger did it.
     var moved: (Coordinate, Bool) -> Void = { _, _ in }
 
@@ -37,6 +38,7 @@ struct RoadMap: UIViewRepresentable {
     func updateUIView(_ map: MKMapView, context: Context) {
         map.layoutMargins = UIEdgeInsets(top: insets.top, left: 10, bottom: insets.bottom, right: 10)
         context.coordinator.select = select
+        context.coordinator.chooseWay = chooseWay
         context.coordinator.moved = moved
         context.coordinator.show(contents)
         context.coordinator.follow(drive, isFollowing: isFollowing)
@@ -50,6 +52,7 @@ struct RoadMap: UIViewRepresentable {
 @MainActor
 final class RoadMapDirector: NSObject {
     var select: (String) -> Void = { _ in }
+    var chooseWay: (Int) -> Void = { _ in }
     var moved: (Coordinate, Bool) -> Void = { _, _ in }
 
     private weak var map: MKMapView?
@@ -63,6 +66,8 @@ final class RoadMapDirector: NSObject {
 
     private var kerbs: [MKOverlay] = []
     private var routeLines: [MKPolyline] = []
+    private var otherLines: [MKOverlay] = []
+    private var wayTags: [WayTagAnnotation] = []
     private var routeRenderers: [MKPolylineRenderer] = []
     /// How much of a new route is drawn: it grows from the car to the space.
     private var routeGrowth = 1.0
@@ -90,6 +95,7 @@ final class RoadMapDirector: NSObject {
         map.delegate = self
         map.register(PinView.self, forAnnotationViewWithReuseIdentifier: PinView.reuse)
         map.register(PlaceView.self, forAnnotationViewWithReuseIdentifier: PlaceView.reuse)
+        map.register(WayTagView.self, forAnnotationViewWithReuseIdentifier: WayTagView.reuse)
     }
 
     func stop() {
@@ -107,6 +113,12 @@ final class RoadMapDirector: NSObject {
         }
         if new.kerbs != old.kerbs { drawKerbs() }
         if new.route != old.route { drawRoute() }
+        if new.otherRoutes != old.otherRoutes { drawOtherRoutes() }
+        if new.wayTags != old.wayTags {
+            map.removeAnnotations(wayTags)
+            wayTags = new.wayTags.map { WayTagAnnotation($0) }
+            map.addAnnotations(wayTags)
+        }
         if new.pins != old.pins { placePins() }
         place(\.destination, new.destination, as: .destination)
         place(\.parkedCar, new.parkedCar, as: .parkedCar)
@@ -147,12 +159,11 @@ final class RoadMapDirector: NSObject {
                 kerbs.append(overlay)
             }
             if let level {
-                add(LineStyle(colour: .white, width: 12))
-                add(LineStyle(colour: level.uiFill, width: 8))
+                add(LineStyle(colour: .white, width: 17))
+                add(LineStyle(colour: level.uiFill, width: 12))
             } else {
-                // Blue and white blocks, like the kerb where parking is allowed.
-                add(LineStyle(colour: .white, width: 4.5, cap: .butt))
-                add(LineStyle(colour: .curb, width: 4.5, dash: [9, 9], cap: .butt))
+                // Thin and pale, so that the streets with a report stand out.
+                add(LineStyle(colour: .curb.withAlphaComponent(0.42), width: 3, cap: .butt))
             }
         }
         map.addOverlays(kerbs, level: .aboveRoads)
@@ -177,6 +188,22 @@ final class RoadMapDirector: NSObject {
         routeGrowth = drive == nil && !UIAccessibility.isReduceMotionEnabled ? 0.02 : 1
         map.addOverlays(routeLines, level: .aboveLabels)
         runClock()
+    }
+
+    /// Under the chosen way, and without its white road.
+    private func drawOtherRoutes() {
+        forget(otherLines)
+        otherLines = contents.otherRoutes.flatMap { route -> [MKOverlay] in
+            let points = route.path.map(\.clCoordinate)
+            return [LineStyle(colour: .white, width: 13), LineStyle(colour: UIColor(red: 0.45, green: 0.58, blue: 0.8, alpha: 1), width: 9)]
+                .map { style in
+                    // One line of several, so that it does not grow with the chosen way.
+                    let line = MKMultiPolyline([MKPolyline(coordinates: points, count: points.count)])
+                    styles[ObjectIdentifier(line)] = style
+                    return line
+                }
+        }
+        map?.addOverlays(otherLines, level: .aboveRoads)
     }
 
     private func forget(_ overlays: [MKOverlay]) {
@@ -338,6 +365,10 @@ extension RoadMapDirector: MKMapViewDelegate {
             let view = map.dequeueReusableAnnotationView(withIdentifier: PlaceView.reuse, for: place)
             (view as? PlaceView)?.show(place.kind)
             return view
+        case let way as WayTagAnnotation:
+            let view = map.dequeueReusableAnnotationView(withIdentifier: WayTagView.reuse, for: way)
+            (view as? WayTagView)?.show(way.tag)
+            return view
         case let car as CarAnnotation:
             let view = car.view ?? CarView(annotation: car, isLarge: drive != nil)
             car.view = view
@@ -358,6 +389,7 @@ extension RoadMapDirector: MKMapViewDelegate {
     func mapView(_ map: MKMapView, didSelect annotation: MKAnnotation) {
         map.deselectAnnotation(annotation, animated: false)
         if let pin = annotation as? PinAnnotation { select(pin.pin.id) }
+        if let way = annotation as? WayTagAnnotation { chooseWay(way.tag.index) }
     }
 
     func mapView(_ map: MKMapView, regionWillChangeAnimated animated: Bool) {

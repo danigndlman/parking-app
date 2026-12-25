@@ -56,6 +56,9 @@ public struct ParkingSpot: Identifiable, Hashable, Codable, Sendable {
 
     public var level: ParkingLevel? { reading?.level }
 
+    /// Somebody says that there is room now.
+    public var hasRoom: Bool { level == .open || level == .few }
+
     public var isCarPark: Bool {
         if case .carPark = kind { return true }
         return false

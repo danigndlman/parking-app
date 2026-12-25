@@ -62,13 +62,74 @@ struct SpotBadge: View {
     let spot: ParkingSpot
 
     var body: some View {
-        let colours = SpotColours(spot.level, isTaken: model.isTaken(spot))
-        Image(systemName: spot.symbol)
-            .font(.title3.bold())
+        let isTaken = model.isTaken(spot)
+        let colours = SpotColours(spot.level, isTaken: isTaken)
+        Image(systemName: isTaken ? "nosign" : spot.level?.symbol ?? spot.symbol)
+            .font(.title3.weight(.heavy))
             .foregroundStyle(colours.ink)
             .frame(width: 44, height: 44)
             .background(colours.fill, in: Plate(12))
             .accessibilityHidden(true)
+    }
+}
+
+/// The top of a card: how full the place is, in one large word on its colour, with who says so
+/// and since when. Without a report it stays dark and quiet, so that the colours stand out.
+struct LevelBanner: View {
+    @Environment(AppModel.self) private var model
+    let spot: ParkingSpot
+    var isActive = true
+
+    var body: some View {
+        let isTaken = model.isTaken(spot)
+        let level = isTaken ? nil : spot.level
+        let ink = isTaken || level == nil ? Color("Paint") : SpotColours(level).ink
+        HStack(spacing: 12) {
+            if let level {
+                Image(systemName: level.symbol)
+                    .font(.app(size: 24)).fontWeight(.black)
+                    .foregroundStyle(level.fill)
+                    .frame(width: 44, height: 44)
+                    .background(ink, in: Circle())
+            }
+            VStack(alignment: .leading, spacing: -2) {
+                Text(model.status(of: spot))
+                    .font(.app(size: level == nil ? 19 : 29))
+                Text(model.source(of: spot) ?? model.localizer(.levelUnknown))
+                    .font(.app(.subheadline, .medium))
+                    .opacity(level == nil ? 0.72 : 1)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.65)
+            Spacer(minLength: 0)
+            BayMeter(level: level, ink: ink, isActive: isActive, height: 40)
+        }
+        .foregroundStyle(ink)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .frame(height: 74)
+        .background(isTaken ? Color.gray : level?.fill ?? Color("PanelFill"))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// How full a place is, in a line of a list or a panel.
+struct LevelTag: View {
+    @Environment(AppModel.self) private var model
+    let spot: ParkingSpot
+
+    var body: some View {
+        let isTaken = model.isTaken(spot)
+        let isKnown = isTaken || spot.level != nil
+        let colours = SpotColours(spot.level, isTaken: isTaken)
+        Text(model.status(of: spot))
+            .font(.app(.subheadline, .bold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .foregroundStyle(isKnown ? colours.ink : Color("Paint"))
+            .padding(.horizontal, isKnown ? 9 : 0)
+            .padding(.vertical, isKnown ? 2 : 0)
+            .background(isKnown ? colours.fill : .clear, in: Plate(7))
     }
 }
 
@@ -135,8 +196,8 @@ struct LevelLegend: View {
     var body: some View {
         let t = model.localizer
         HStack(spacing: 13) {
-            ForEach(ParkingLevel.allCases, id: \.self) { item(t($0.nameKey), $0.fill) }
-            item(t(.levelUnknown), Color("CurbBlue"))
+            ForEach(ParkingLevel.allCases, id: \.self) { item(t($0.nameKey), $0.fill, $0.symbol, $0.ink) }
+            item(t(.levelUnknown), Color("CurbBlue"), nil, .white)
         }
         .font(.app(.caption, .semibold))
         .foregroundStyle(Color("Paint"))
@@ -149,9 +210,12 @@ struct LevelLegend: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func item(_ text: String, _ colour: Color) -> some View {
+    private func item(_ text: String, _ colour: Color, _ symbol: String?, _ ink: Color) -> some View {
         HStack(spacing: 5) {
-            Plate(3).fill(colour).frame(width: 12, height: 12)
+            Circle().fill(colour).frame(width: 16, height: 16)
+                .overlay {
+                    if let symbol { Image(systemName: symbol).font(.system(size: 9, weight: .black)).foregroundStyle(ink) }
+                }
             Text(text)
         }
     }

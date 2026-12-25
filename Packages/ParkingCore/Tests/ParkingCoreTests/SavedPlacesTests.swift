@@ -28,6 +28,21 @@ final class SavedPlacesTests: XCTestCase {
         XCTAssertTrue(places.favourites.isEmpty)
     }
 
+    func testRecentPlacesWithAButtonAreNotShownTwice() {
+        var places = SavedPlaces()
+        places.home = place("Home")
+        places.addFavourite(place("Gym"))
+        for name in ["Home", "Gym", "Beach"] { places.visited(place(name)) }
+        XCTAssertEqual(places.otherRecent.map(\.name), ["Beach"])
+        XCTAssertTrue(places.isFavourite(place("Gym")))
+        XCTAssertFalse(places.isFavourite(place("Beach")))
+    }
+
+    func testSharedPlaceIsALinkToAMap() {
+        XCTAssertEqual(NavigationLinks.map(of: Coordinate(latitude: 32.0704, longitude: 34.7737))?.absoluteString,
+                       "https://www.google.com/maps/search/?api=1&query=32.070400,34.773700")
+    }
+
     func testPlacesSurviveSaving() throws {
         var places = SavedPlaces()
         places.home = place("Home")

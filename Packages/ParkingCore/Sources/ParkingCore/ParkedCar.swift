@@ -27,6 +27,11 @@ public enum NavigationLinks {
              [("api", "1"), ("destination", pair(c)), ("travelmode", "driving")])
     }
 
+    /// Shows a place on any phone or computer, for sharing.
+    public static func map(of c: Coordinate) -> URL? {
+        make("https://www.google.com/maps/search/", [("api", "1"), ("query", pair(c))])
+    }
+
     private static func pair(_ c: Coordinate) -> String {
         let locale = Locale(identifier: "en_US_POSIX")
         return String(format: "%.6f,%.6f", locale: locale, c.latitude, c.longitude)
