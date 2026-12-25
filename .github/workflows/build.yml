@@ -23,7 +23,7 @@ jobs:
         run: brew install xcodegen && xcodegen
       - name: Build
         run: |
-          xcodebuild build-for-testing -project Honim.xcodeproj -scheme Honim \
+          xcodebuild build-for-testing -project ParkAndRide.xcodeproj -scheme ParkAndRide \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO -quiet
       - name: Pick a simulator in central Tel Aviv
         run: |
@@ -37,26 +37,26 @@ jobs:
           xcrun simctl bootstatus "$UDID"
           xcrun simctl location "$UDID" set 32.0704,34.7737
       - name: Install the app
-        run: xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Honim.app
+        run: xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/ParkAndRide.app
       - name: Run on the simulator
         # "[recording only]" in the commit message saves Mac minutes.
         if: ${{ !contains(github.event.head_commit.message, '[recording only]') }}
         run: |
-          xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
-          xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
+          xcrun simctl privacy "$UDID" grant location com.danigendelman.parkandride
+          xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
             -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/day.xcresult \
-            -skip-testing:HonimUITests/NightTests -skip-testing:HonimUITests/TourTests
+            -skip-testing:ParkAndRideUITests/NightTests -skip-testing:ParkAndRideUITests/TourTests
       - name: Record a visit to the app
         # "[no recording]" saves the minutes of the slow recording.
         if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[no recording]') }}
         run: |
           mkdir -p build/pictures
-          xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
+          xcrun simctl privacy "$UDID" grant location com.danigendelman.parkandride
           xcrun simctl io "$UDID" recordVideo --force build/tour.mp4 &
           RECORDER=$!
-          xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
+          xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
             -destination "id=$UDID" -derivedDataPath build -quiet \
-            -only-testing:HonimUITests/TourTests || RESULT=$?
+            -only-testing:ParkAndRideUITests/TourTests || RESULT=$?
           kill -INT $RECORDER; wait $RECORDER || true
           split -b 45m build/tour.mp4 build/pictures/tour.mp4. # GitHub refuses files over 100 MB; join with cat
           ls -lh build/*.mp4 build/pictures
@@ -65,10 +65,10 @@ jobs:
         if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[recording only]') }}
         run: |
           xcrun simctl location "$UDID" set 32.0704,34.7737
-          xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
-          xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
+          xcrun simctl privacy "$UDID" grant location com.danigendelman.parkandride
+          xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
             -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/night.xcresult \
-            -only-testing:HonimUITests/NightTests
+            -only-testing:ParkAndRideUITests/NightTests
       - name: Save the pictures
         if: always()
         run: |

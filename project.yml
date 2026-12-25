@@ -1,5 +1,5 @@
-# Xcode project definition. Run `xcodegen` to create Honim.xcodeproj.
-name: Honim
+# Xcode project definition. Run `xcodegen` to create ParkAndRide.xcodeproj.
+name: ParkAndRide
 options:
   bundleIdPrefix: com.danigendelman
   deploymentTarget:
@@ -17,24 +17,24 @@ packages:
   ParkingCore:
     path: Packages/ParkingCore
 targets:
-  Honim:
+  ParkAndRide:
     type: application
     platform: iOS
-    sources: [Honim, Shared]
+    sources: [ParkAndRide, Shared]
     dependencies:
       - package: ParkingCore
-      - target: HonimWidgets
+      - target: ParkAndRideWidgets
     entitlements:
-      path: Honim/Honim.entitlements
+      path: ParkAndRide/ParkAndRide.entitlements
       properties:
-        com.apple.security.application-groups: [group.com.danigendelman.honim]
+        com.apple.security.application-groups: [group.com.danigendelman.parkandride]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.danigendelman.honim
+        PRODUCT_BUNDLE_IDENTIFIER: com.danigendelman.parkandride
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     info:
-      path: Honim/Info.plist
+      path: ParkAndRide/Info.plist
       properties:
         CFBundleDisplayName: Park & Ride
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -52,30 +52,30 @@ targets:
         NSSupportsLiveActivities: true
         UIBackgroundModes: [location, audio] # a drive goes on with the screen locked, with spoken directions
         CFBundleURLTypes:
-          - CFBundleURLName: com.danigendelman.honim
+          - CFBundleURLName: com.danigendelman.parkandride
             CFBundleURLSchemes: [parkandride]
         LSApplicationCategoryType: public.app-category.navigation
         ITSAppUsesNonExemptEncryption: false
         ReportContainer: "" # the iCloud container for shared reports; empty means off, see docs/SHARING.md
-  HonimWidgets: # the home screen widget, and the drive on the lock screen
+  ParkAndRideWidgets: # the home screen widget, and the drive on the lock screen
     type: app-extension
     platform: iOS
     sources:
       - Widgets
       - Shared
-      - path: Honim/Resources
+      - path: ParkAndRide/Resources
         includes: ["en.lproj/Localizable.strings", "he.lproj/Localizable.strings", "Fonts/*.ttf"]
     dependencies:
       - package: ParkingCore
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
     entitlements:
-      path: Widgets/HonimWidgets.entitlements
+      path: Widgets/ParkAndRideWidgets.entitlements
       properties:
-        com.apple.security.application-groups: [group.com.danigendelman.honim]
+        com.apple.security.application-groups: [group.com.danigendelman.parkandride]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.danigendelman.honim.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.danigendelman.parkandride.widgets
         SKIP_INSTALL: true
     info:
       path: Widgets/Info.plist
@@ -88,21 +88,21 @@ targets:
         UIAppFonts: [Rubik-Regular.ttf, Rubik-Medium.ttf, Rubik-SemiBold.ttf, Rubik-Bold.ttf, Rubik-ExtraBold.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
-  HonimUITests:
+  ParkAndRideUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [HonimUITests]
+    sources: [ParkAndRideUITests]
     dependencies:
-      - target: Honim
+      - target: ParkAndRide
     settings:
       base:
         GENERATE_INFOPLIST_FILE: true
-        PRODUCT_BUNDLE_IDENTIFIER: com.danigendelman.honim.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.danigendelman.parkandride.uitests
 schemes:
-  Honim:
+  ParkAndRide:
     build:
       targets:
-        Honim: all
-        HonimUITests: [test]
+        ParkAndRide: all
+        ParkAndRideUITests: [test]
     test:
-      targets: [HonimUITests]
+      targets: [ParkAndRideUITests]

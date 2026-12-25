@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct HonimApp: App {
+struct ParkAndRideApp: App {
     @State private var model = AppModel.shared
 
     var body: some Scene {

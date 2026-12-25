@@ -89,7 +89,7 @@ final class StreetParkingTests: XCTestCase {
     func testStreetsOfTheAppCanBeRead() throws {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { root.deleteLastPathComponent() }
-        let file = root.appendingPathComponent("Honim/Resources/Streets/street-parking.json")
+        let file = root.appendingPathComponent("ParkAndRide/Resources/Streets/street-parking.json")
         let map = try StreetMap(data: Data(contentsOf: file))
         let spots = map.spots(around: here, within: 700)
         XCTAssertEqual(spots.count, 20)

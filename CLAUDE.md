@@ -3,7 +3,7 @@
 iPhone app that finds parking on the street and in car parks, and shows how full they are: green for room, orange for a few spaces, red for full. It navigates there and moves on to the next place when it is taken. Hebrew and English.
 
 ## Core principles
-- Native SwiftUI, iOS 17 and later, iPhone only, portrait. SF Symbols, and Rubik for all text (`Font.app`), the letters of the logo. The code, the bundle id and the repository keep the working name Honim.
+- Native SwiftUI, iOS 17 and later, iPhone only, portrait. SF Symbols, and Rubik for all text (`Font.app`), the letters of the logo. In code, where `&` is not allowed, the name is `ParkAndRide`, and `parkandride` in the bundle id.
 - No accounts, no analytics, no third-party packages. Maps and routes come from MapKit.
 - A level (`ParkingLevel`) always comes from a source: the city's live list, or a driver's report. The screen names the source and its age. Without one the place is blue, "no reports yet". Never guess a level, and never show prices.
 - Reports stay on the phone until `ReportContainer` in `project.yml` names an iCloud container (docs/SHARING.md). The texts about reports follow `ReportSharing.isOn`.
@@ -21,12 +21,12 @@ iPhone app that finds parking on the street and in car parks, and shows how full
 
 ## Structure
 - `Packages/ParkingCore`: logic without Apple UI frameworks. Every rule that can be tested goes here.
-- `Honim/App`: app start, `AppModel` (search and results), `Localizer`.
-- `Honim/Services`: location, search, routes, voice, reminders. `Honim/Views`: one file per screen.
-- `project.yml` defines the Xcode project. Run `xcodegen`; never edit or commit `Honim.xcodeproj`.
+- `ParkAndRide/App`: app start, `AppModel` (search and results), `Localizer`.
+- `ParkAndRide/Services`: location, search, routes, voice, reminders. `ParkAndRide/Views`: one file per screen.
+- `project.yml` defines the Xcode project. Run `xcodegen`; never edit or commit `ParkAndRide.xcodeproj`.
 
 - `Shared/`: used by the app and by `Widgets/` (the home screen widget and the drive on the lock screen). The two share data through the app group in `WidgetSnapshot`.
-- `Honim/Intents`: Siri and the Shortcuts app. They use `AppModel.shared`.
+- `ParkAndRide/Intents`: Siri and the Shortcuts app. They use `AppModel.shared`.
 - The repository is public or about to be: no keys, no personal details, no raw stock footage.
 
 ## Beyond the main screens

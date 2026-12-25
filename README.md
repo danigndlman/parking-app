@@ -12,7 +12,7 @@
 
 ## איך פותחים (צריך מק עם Xcode 26 ומעלה)
 
-1. פותחים את `Honim.xcodeproj`.
+1. פותחים את `ParkAndRide.xcodeproj`.
 2. ב-Signing & Capabilities בוחרים את חשבון Apple.
 3. מחברים אייפון ולוחצים Run.
 
@@ -20,7 +20,7 @@
 
 ## מה בפנים
 
-- `Honim`: האפליקציה. `Packages/ParkingCore`: החישובים והבדיקות.
+- `ParkAndRide`: האפליקציה. `Packages/ParkingCore`: החישובים והבדיקות.
 - `AppStore`: טקסטים לחנות בשתי השפות ומדיניות פרטיות.
 - `docs`: תיאור המסכים ודוח הביקורת לפני הגשה לחנות.
 

@@ -2,7 +2,7 @@ import CoreLocation
 import XCTest
 
 /// Walks through the main screens in each language and keeps a picture of each.
-final class HonimUITests: XCTestCase {
+final class ParkAndRideUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }

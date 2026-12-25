@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes Honim/Resources/Streets/parking-atlas.json: every known car park and street in Israel.
+"""Makes ParkAndRide/Resources/Streets/parking-atlas.json: every known car park and street in Israel.
 
 Sources, all open for reuse:
 - OpenStreetMap: `carparks.json.gz` and `places.json.gz` on the `street-data-out` branch,
@@ -148,7 +148,7 @@ def main(car_parks, places):
         "lots": [v for at, *rest in sorted(table) for v in steps(at) + rest],
         "streets": [v for key, at in sorted(streets, key=lambda s: s[1]) for v in steps(at) + [key]],
     }
-    target = pathlib.Path(__file__).parent.parent / "Honim/Resources/Streets/parking-atlas.json"
+    target = pathlib.Path(__file__).parent.parent / "ParkAndRide/Resources/Streets/parking-atlas.json"
     target.write_text(json.dumps(answer, ensure_ascii=False, separators=(",", ":")))
     print(f"{len(table)} car parks ({sum(1 for t in table if t[1])} with a name, {sum(1 for t in table if t[3])} with",
           f"a number of spaces, {sum(1 for t in table if t[4])} with a fee, {sum(1 for t in table if t[6])} for disabled drivers),{len(streets)} street points,",

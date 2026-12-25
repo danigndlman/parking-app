@@ -1,6 +1,6 @@
 # CarPlay
 
-`Honim/CarPlay/CarPlayScene.swift` is ready and switched off. It has never run, because CarPlay needs a permission that Apple gives to each app.
+`ParkAndRide/CarPlay/CarPlayScene.swift` is ready and switched off. It has never run, because CarPlay needs a permission that Apple gives to each app.
 
 To switch it on:
 

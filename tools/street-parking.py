@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turns OpenStreetMap data into Honim/Resources/Streets/street-parking.json.
+"""Turns OpenStreetMap data into ParkAndRide/Resources/Streets/street-parking.json.
 
 The raw file comes from the `street-data` branch, whose workflow asks Overpass for
 every street in Israel with parking tags and keeps the answer on `street-data-out`:
@@ -68,7 +68,7 @@ def main(source):
             street["zone"] = number
         streets.append(street)
     streets.sort(key=lambda s: (s["name"], s["path"]))
-    target = pathlib.Path(__file__).parent.parent / "Honim/Resources/Streets/street-parking.json"
+    target = pathlib.Path(__file__).parent.parent / "ParkAndRide/Resources/Streets/street-parking.json"
     target.write_text(json.dumps(streets, ensure_ascii=False, separators=(",", ":")))
     print(f"{len(streets)} stretches of {len({s['name'] for s in streets})} streets,",
           f"{target.stat().st_size // 1024} KB")

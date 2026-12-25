@@ -6,7 +6,7 @@ final class TranslationTests: XCTestCase {
     private func texts(_ language: String) throws -> [String: String] {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0..<5 { root.deleteLastPathComponent() }
-        let file = root.appendingPathComponent("Honim/Resources/\(language).lproj/Localizable.strings")
+        let file = root.appendingPathComponent("ParkAndRide/Resources/\(language).lproj/Localizable.strings")
         let content = try String(contentsOf: file, encoding: .utf8)
         var result: [String: String] = [:]
         for line in content.split(separator: "\n") {

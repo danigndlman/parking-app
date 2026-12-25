@@ -4,7 +4,7 @@ The code is ready (`ReportSharing`, `SharedReport`) and switched off. It has nev
 
 To switch it on:
 
-1. In Xcode, under Signing & Capabilities, add iCloud with CloudKit and create the container `iCloud.com.danigendelman.honim`.
+1. In Xcode, under Signing & Capabilities, add iCloud with CloudKit and create the container `iCloud.com.danigendelman.parkandride`.
 2. In `project.yml`, set `ReportContainer` to that name, and run `xcodegen`.
 3. Run the app once from Xcode and send a report, which creates the record type `Report` in the development database.
 4. In the CloudKit Console, add indexes: `cell` queryable, `reportedAt` queryable and sortable, `recordName` queryable. Then deploy the schema to production.

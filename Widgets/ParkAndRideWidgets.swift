@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 @main
-struct HonimWidgets: WidgetBundle {
+struct ParkAndRideWidgets: WidgetBundle {
     var body: some Widget {
         ParkingWidget()
         DriveLiveActivity()

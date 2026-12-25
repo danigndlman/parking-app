@@ -3,7 +3,7 @@ import ParkingCore
 
 /// What the app tells the widget on the home screen. It stays on the phone.
 struct WidgetSnapshot: Codable {
-    static let group = "group.com.danigendelman.honim"
+    static let group = "group.com.danigendelman.parkandride"
     private static let key = "widget"
 
     var language: String

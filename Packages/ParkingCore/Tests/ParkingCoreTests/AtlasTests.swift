@@ -30,7 +30,7 @@ final class AtlasTests: XCTestCase {
 
     func testBundledAtlasCoversTheCountry() throws {
         let file = URL(fileURLWithPath: #filePath)
-            .appendingPathComponent("../../../../../Honim/Resources/Streets/parking-atlas.json").standardized
+            .appendingPathComponent("../../../../../ParkAndRide/Resources/Streets/parking-atlas.json").standardized
         let atlas = try ParkingAtlas(data: Data(contentsOf: file))
         XCTAssertGreaterThan(atlas.carParkCount, 10_000)
         let cities = [(32.8156, 34.9892), (31.7820, 35.2190), (31.2430, 34.7930), (29.5560, 34.9520),

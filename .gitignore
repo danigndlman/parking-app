@@ -4,8 +4,8 @@ xcuserdata/
 DerivedData/
 build/
 .build/
-Honim.xcodeproj/
-Honim/Info.plist
+ParkAndRide.xcodeproj/
+ParkAndRide/Info.plist
 design/lib
 design/advert/screens
 Widgets/Info.plist
