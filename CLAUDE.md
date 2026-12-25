@@ -1,11 +1,16 @@
 # Honim (חונים): development rules
 
-iPhone app that finds the nearest car park, navigates to it, and moves on to the next one when it is full. Hebrew and English.
+iPhone app that finds street parking, not car parks: spaces reported by drivers, and streets where parking is allowed. It navigates there and moves on to the next place when it is taken. Hebrew and English.
 
 ## Core principles
 - Native SwiftUI, iOS 17 and later, iPhone only, portrait. SF Symbols and system fonts only.
-- No server, no accounts, no analytics, no third-party packages. All map data comes from MapKit.
-- Never claim that a car park has free spaces, a price or opening hours: the app does not know.
+- No accounts, no analytics, no third-party packages. Maps and routes come from MapKit.
+- Only a driver's report says that a space is open, and it always shows its age. A street without a report is a place to look, and the app says so. Never show prices.
+- Reports stay on the phone until a shared database is chosen. The texts say this (`report.note`, `privacy.text`); change them together with `ReportStore`.
+
+## Street data
+- `Resources/Streets/street-parking.json` comes from OpenStreetMap (ODbL: keep the credit in Settings). `tools/street-parking.py` makes it and explains how to refresh it. Good coverage in Tel Aviv, little elsewhere.
+- Where it knows fewer than four streets, `StreetFinder` asks Apple for nearby street names and marks them unverified.
 - The word "free" must not appear in the store name, subtitle or screenshots.
 
 ## Structure
@@ -28,9 +33,10 @@ iPhone app that finds the nearest car park, navigates to it, and moves on to the
 ## Custom components (only these)
 - `LobbyPanel`: the draggable lobby panel. A system sheet cannot stay open under other sheets.
 - `StreetScene`, `Confetti`: the car beside a blue and white kerb, and the arrival celebration. Both respect Reduce Motion.
-- `ParkingPin`: a car park on the map, with its drive time. `RouteLine`: the way there; only the part ahead is drawn.
+- `KerbLines`: streets where parking is allowed, as blue dashes. Green (`Mint`) always means a reported space.
+- `ParkingPin`: a place on the map, with its drive time. `RouteLine`: the way there; only the part ahead is drawn.
 - `TripBar`: how far the trip has come, drawn as a kerb. `StreetPhoto`: a Look Around picture; it shows nothing where Apple has none, so the layout must work without them.
-- `MainActionStyle`: the one main button per screen; yellow for going to a car park. `floatingSurface`: glass on iOS 26, blur before it.
+- `MainActionStyle`: the one main button per screen; yellow for going to a space. `floatingSurface`: glass on iOS 26, blur before it.
 
 ## Pictures
 - `design/car.js` is the 3D car. `design/render-car.js` makes the pictures in `Assets.xcassets/Art` from it. Change the model, not the PNG.
@@ -38,12 +44,11 @@ iPhone app that finds the nearest car park, navigates to it, and moves on to the
 - Still pictures: stage (large, lines up with `kerb`) and side (buttons), in five colours.
 
 ## Recording
-- `-demoDrive YES` (debug builds only) makes the app drive its own route. `TourTests` uses it, and the build saves `tour.mp4.*` on the `pictures` branch (join the parts with `cat`). `[recording only]` in the commit message skips the other screen tests.
+- `-demoDrive YES` (debug builds only) makes the app drive its own route, and `-demoReports YES` adds two made-up reports; say so when showing the video. `TourTests` uses it, and the build saves `tour.mp4.*` on the `pictures` branch (join the parts with `cat`). `[recording only]` in the commit message skips the other screen tests.
 
 ## Known gotchas
 - MapKit does not document whether a route step's instruction belongs to the start or the end of the step. `RouteTracker.placement` works it out from the bends in the road.
-- `MKError.placemarkNotFound` means "no car parks here", not a failure.
-- Apple limits how often routes can be requested, so drive times load for six car parks only.
+- Apple limits how often routes can be requested, so drive times load for six places only. Street names are limited too.
 
 ## Checks
 - `swift test --package-path Packages/ParkingCore`, then build with Xcode 26 or later.

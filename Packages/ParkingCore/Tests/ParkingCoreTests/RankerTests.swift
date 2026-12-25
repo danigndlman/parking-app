@@ -3,9 +3,13 @@ import XCTest
 
 final class RankerTests: XCTestCase {
     let home = Coordinate(latitude: 32.0780, longitude: 34.7740)
-    lazy var near = ParkingSpot(name: "Near", coordinate: Coordinate(latitude: 32.0790, longitude: 34.7740))
-    lazy var middle = ParkingSpot(name: "Middle", coordinate: Coordinate(latitude: 32.0820, longitude: 34.7740))
-    lazy var far = ParkingSpot(name: "Far", coordinate: Coordinate(latitude: 32.0900, longitude: 34.7740))
+    lazy var near = street("Near", 32.0790)
+    lazy var middle = street("Middle", 32.0820)
+    lazy var far = street("Far", 32.0900)
+
+    private func street(_ name: String, _ latitude: Double) -> ParkingSpot {
+        ParkingSpot(street: name, coordinate: Coordinate(latitude: latitude, longitude: 34.7740), kind: .unverified)
+    }
 
     func testDistanceOfOneDegreeOfLatitude() {
         let a = Coordinate(latitude: 32, longitude: 34)
@@ -25,31 +29,25 @@ final class RankerTests: XCTestCase {
         XCTAssertEqual(ranked.map(\.name), ["Far", "Middle", "Near"])
     }
 
-    func testFullLotGoesLastAndNextSkipsIt() {
-        var full = FullLots()
+    func testTakenPlaceGoesLastAndNextSkipsIt() {
+        var taken = TakenSpots()
         let now = Date()
-        full.mark(near.id, at: now)
-        let ranked = ParkingRanker.rank([near, middle, far], from: home, full: full, now: now)
+        taken.mark(near.id, at: now)
+        let ranked = ParkingRanker.rank([near, middle, far], from: home, taken: taken, now: now)
         XCTAssertEqual(ranked.map(\.name), ["Middle", "Far", "Near"])
-        XCTAssertEqual(ParkingRanker.next(in: [near, middle, far], from: home, full: full, now: now), middle)
+        XCTAssertEqual(ParkingRanker.next(in: [near, middle, far], from: home, taken: taken, now: now), middle)
     }
 
-    func testFullMarkExpires() {
-        var full = FullLots()
+    func testTakenMarkExpires() {
+        var taken = TakenSpots()
         let now = Date()
-        full.mark(near.id, at: now)
-        XCTAssertFalse(full.contains(near.id, at: now.addingTimeInterval(FullLots.lifetime + 1)))
+        taken.mark(near.id, at: now)
+        XCTAssertFalse(taken.contains(near.id, at: now.addingTimeInterval(TakenSpots.lifetime + 1)))
     }
 
-    func testNoNextWhenAllAreFull() {
-        var full = FullLots()
-        full.mark(near.id)
-        XCTAssertNil(ParkingRanker.next(in: [near], from: home, full: full))
-    }
-
-    func testDuplicatesAreRemovedButNamesakesStay() {
-        let twin = ParkingSpot(name: "Near", coordinate: Coordinate(latitude: 32.0791, longitude: 34.7740))
-        let namesake = ParkingSpot(name: "Near", coordinate: Coordinate(latitude: 32.0850, longitude: 34.7740))
-        XCTAssertEqual(ParkingRanker.removingDuplicates([near, twin, namesake]), [near, namesake])
+    func testNoNextWhenAllAreTaken() {
+        var taken = TakenSpots()
+        taken.mark(near.id)
+        XCTAssertNil(ParkingRanker.next(in: [near], from: home, taken: taken))
     }
 }

@@ -3,7 +3,7 @@ import Observation
 import ParkingCore
 import UIKit
 
-/// One drive to a car park, from the first route to arrival.
+/// One drive to a parking place, from the first route to arrival.
 @Observable
 @MainActor
 final class NavigationSession {
@@ -13,7 +13,7 @@ final class NavigationSession {
     private(set) var spot: ParkingSpot?
     private(set) var route: DrivingRoute?
     private(set) var progress: RouteProgress?
-    /// True after "next car park" was tapped and none was left.
+    /// True after "next space" was tapped and none was left.
     var ranOutOfSpots = false
 
     @ObservationIgnored var isVoiceEnabled: () -> Bool = { true }

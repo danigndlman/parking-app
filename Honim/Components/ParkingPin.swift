@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// A car park on the map: a P with the drive time, or with the name while driving.
+/// A place on the map: a P with the drive time, or with the street while driving.
+/// Green means that a driver reported an open space.
 struct ParkingPin: View {
     let text: String?
     var isChosen = false
-    var isFull = false
+    var isReported = false
+    var isTaken = false
 
     var body: some View {
         VStack(spacing: -1) {
@@ -30,7 +32,7 @@ struct ParkingPin: View {
         .shadow(color: .black.opacity(0.28), radius: 4, y: 2)
     }
 
-    private var accent: Color { isFull ? .gray : Color("CurbBlue") }
+    private var accent: Color { isTaken ? .gray : Color(isReported ? "Mint" : "CurbBlue") }
     private var fill: Color { isChosen ? accent : .white }
 }
 

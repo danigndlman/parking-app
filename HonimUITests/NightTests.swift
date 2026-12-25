@@ -4,7 +4,7 @@ import XCTest
 final class NightTests: XCTestCase {
     func testLobbyAndDrivingAtNight() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>"]
+        app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>", "-demoReports", "YES"]
         app.launch()
         XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
         sleep(4)

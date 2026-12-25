@@ -6,7 +6,7 @@ import SwiftUI
 struct LobbyView: View {
     enum Sheet: Identifiable, Hashable {
         case search(PlacePurpose)
-        case list, car, garage, settings
+        case list, car, garage, settings, report
         case spot(ParkingSpot)
         var id: Self { self }
     }
@@ -25,6 +25,7 @@ struct LobbyView: View {
     private var t: Localizer { model.localizer }
 
     var body: some View {
+        @Bindable var model = model
         GeometryReader { geometry in
             let collapsed = geometry.size.height * 0.58
             let expanded = geometry.size.height * 0.9
@@ -70,9 +71,17 @@ struct LobbyView: View {
             if model.selectedID != nil { showResults() }
         }
         .task(id: previewKey) { await loadPreview() }
+        .task {
+            // Reports get older while the lobby is open.
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(20))
+                model.tick()
+            }
+        }
+        .confirmation($model.notice)
     }
 
-    // MARK: - The way to the chosen car park
+    // MARK: - The way to the chosen place
 
     private struct PreviewKey: Equatable {
         let spot: String?
@@ -81,7 +90,7 @@ struct LobbyView: View {
         let isDriving: Bool
     }
 
-    /// Changes with the chosen car park, or after about 100 m.
+    /// Changes with the chosen place, or after about 100 m.
     private var previewKey: PreviewKey {
         PreviewKey(spot: model.featured?.id,
                    latitude: Int(((model.here?.latitude ?? 0) * 1_000).rounded()),
@@ -142,6 +151,7 @@ struct LobbyView: View {
         case .car: ParkedCarView()
         case .garage: GarageView()
         case .settings: SettingsView()
+        case .report: ReportView()
         case .spot(let spot):
             SpotDetailView(spot: spot) {
                 spotToNavigate = spot
@@ -154,13 +164,15 @@ struct LobbyView: View {
 
     private var map: some View {
         Map(position: $camera) {
+            KerbLines(stretches: model.stretches)
             if let line = preview?.line { RouteLine(line: line, width: 9) }
             if let place = carPlace {
                 Annotation("", coordinate: place.coordinate.clCoordinate, anchor: .center) {
                     carOnMap(heading: place.heading)
                 }
             }
-            ForEach(model.ranked) { spot in
+            // Not every street, so that the pins do not hide the map.
+            ForEach(pinned) { spot in
                 Annotation(spot.name, coordinate: spot.coordinate.clCoordinate, anchor: .bottom) {
                     pin(spot)
                 }
@@ -198,18 +210,25 @@ struct LobbyView: View {
         .accessibilityHidden(true)
     }
 
+    private var pinned: [ParkingSpot] {
+        let ranked = model.ranked
+        let first = Array(ranked.prefix(6))
+        guard let featured = model.featured, !first.contains(featured) else { return first }
+        return first + [featured]
+    }
+
     private func pin(_ spot: ParkingSpot) -> some View {
         let isFeatured = spot.id == model.featured?.id
         return Button { model.selectedID = spot.id } label: {
             ParkingPin(text: model.driveTimes[spot.id].map { t.minutes($0) },
-                       isChosen: isFeatured, isFull: model.isFull(spot))
+                       isChosen: isFeatured, isReported: spot.isReported, isTaken: model.isTaken(spot))
         }
         .buttonStyle(.plain)
         .animation(.spring(duration: 0.4, bounce: 0.4), value: isFeatured)
-        .accessibilityLabel(spot.name)
+        .accessibilityLabel(spot.name + ", " + model.status(of: spot))
     }
 
-    /// Frames the search centre together with the chosen car park, from an angle.
+    /// Frames the search centre together with the chosen place, from an angle.
     private func showResults() {
         guard let centre = model.centre, let spot = model.featured else { return }
         let middle = CLLocationCoordinate2D(
@@ -257,6 +276,19 @@ struct LobbyView: View {
                     }
                 }
                 .accessibilityIdentifier("home.car")
+                Spacer()
+                Button { sheet = .report } label: {
+                    Label(t(.reportButton), systemImage: "megaphone.fill")
+                        .font(.headline)
+                        .foregroundStyle(Color("Ink"))
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 56)
+                        .background(Color("Sun"), in: Capsule())
+                        .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home.report")
                 Spacer()
                 roundButton(t(.homeSettings)) { sheet = .settings } label: {
                     Image(systemName: "slider.horizontal.3").font(.title3.weight(.semibold))

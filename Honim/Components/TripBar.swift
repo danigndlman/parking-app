@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The trip as a kerb: the car moves along it towards the car park.
+/// The trip as a kerb: the car moves along it towards the space.
 struct TripBar: View {
     let fraction: Double
     let car: CarStyle

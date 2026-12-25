@@ -20,6 +20,10 @@ struct SpotDetailView: View {
                         .listRowInsets(EdgeInsets())
                 }
                 Section {
+                    LabeledContent(t(.spotStatus), value: model.status(of: spot))
+                    if case .allowed(_, let zone?) = spot.kind {
+                        LabeledContent(t(.spotZone), value: zone)
+                    }
                     if let distance = model.distance(to: spot) {
                         LabeledContent(t(.spotDistance), value: t.distance(distance))
                         if model.hasDestination {
@@ -30,30 +34,20 @@ struct SpotDetailView: View {
                     if let time = model.driveTimes[spot.id] {
                         LabeledContent(t(.spotDriveTime), value: t.minutes(time))
                     }
-                    if let address = spot.address {
-                        LabeledContent(t(.spotAddress), value: address)
-                            .textSelection(.enabled)
-                    }
                 } footer: {
                     Text(t(.spotDisclaimer))
                 }
                 Section {
-                    if let phone = phoneLink {
-                        Link(destination: phone) { Label(t(.spotCall), systemImage: "phone") }
-                    }
-                    if let website = spot.website {
-                        Link(destination: website) { Label(t(.spotWebsite), systemImage: "safari") }
-                    }
                     Menu {
                         OpenInButtons(spot: spot)
                     } label: {
                         Label(t(.spotOpenIn), systemImage: "arrow.up.forward.app")
                     }
                     Button {
-                        model.toggleFull(spot)
+                        model.toggleTaken(spot)
                     } label: {
-                        Label(model.isFull(spot) ? t(.spotUnmarkFull) : t(.spotMarkFull),
-                              systemImage: model.isFull(spot) ? "arrow.uturn.backward" : "nosign")
+                        Label(model.isTaken(spot) ? t(.spotUnmarkTaken) : t(.spotMarkTaken),
+                              systemImage: model.isTaken(spot) ? "arrow.uturn.backward" : "nosign")
                     }
                 }
             }
@@ -77,12 +71,6 @@ struct SpotDetailView: View {
         .task {
             street = try? await MKLookAroundSceneRequest(coordinate: spot.coordinate.clCoordinate).scene
         }
-    }
-
-    private var phoneLink: URL? {
-        guard let phone = spot.phone else { return nil }
-        let digits = phone.filter { $0.isASCII && ($0.isNumber || $0 == "+" || $0 == "*") }
-        return digits.isEmpty ? nil : URL(string: "tel:\(digits)")
     }
 }
 

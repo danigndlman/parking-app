@@ -45,18 +45,18 @@ struct ParkingListView: View {
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(spot.name).font(.headline)
+                Text(model.status(of: spot))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(spot.isReported && !model.isTaken(spot) ? Color.green : .secondary)
                 SpotFacts(spot: spot).foregroundStyle(.secondary)
-                if model.isFull(spot) {
-                    Text(t(.spotFull)).font(.footnote).foregroundStyle(.secondary)
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .swipeActions {
-            Button(model.isFull(spot) ? t(.spotUnmarkFull) : t(.spotMarkFull)) {
-                model.toggleFull(spot)
+            Button(model.isTaken(spot) ? t(.spotUnmarkTaken) : t(.spotMarkTaken)) {
+                model.toggleTaken(spot)
             }
             .tint(.orange)
         }

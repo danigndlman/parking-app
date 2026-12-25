@@ -39,7 +39,7 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSLocationWhenInUseUsageDescription: Your location is used to find the car parks nearest to you, navigate to them and save where you parked.
+        NSLocationWhenInUseUsageDescription: Your location is used to find street parking near you, navigate to it, place your reports on the map and save where you parked.
         LSApplicationCategoryType: public.app-category.navigation
         ITSAppUsesNonExemptEncryption: false
   HonimUITests:

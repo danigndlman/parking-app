@@ -23,6 +23,14 @@ public struct Coordinate: Codable, Hashable, Sendable {
         return 2 * Coordinate.earthRadius * asin(min(1, sqrt(a)))
     }
 
+    /// The point this many metres away, for distances within a city.
+    public func moved(by metres: Double, towards bearing: Double) -> Coordinate {
+        let angle = metres / Coordinate.earthRadius * 180 / .pi
+        let direction = bearing * .pi / 180
+        return Coordinate(latitude: latitude + angle * cos(direction),
+                          longitude: longitude + angle * sin(direction) / cos(latitude * .pi / 180))
+    }
+
     /// Initial bearing in degrees, 0..<360, clockwise from north.
     public func bearing(to other: Coordinate) -> Double {
         let lat1 = latitude * .pi / 180

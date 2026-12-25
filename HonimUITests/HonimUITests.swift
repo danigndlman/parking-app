@@ -53,7 +53,8 @@ final class HonimUITests: XCTestCase {
     func testCarFollowsTheRoad() {
         let points = TelAvivDrive.points
         move(to: points[0], speed: 0)
-        let app = launchLobby()
+        let app = launchLobby(with: ["-demoReports", "YES"])
+        picture("6-reported-he", app)
         app.buttons["home.navigate"].tap()
         XCTAssertTrue(app.buttons["nav.next"].waitForExistence(timeout: 30))
         for (index, point) in points.enumerated() {
@@ -77,6 +78,22 @@ final class HonimUITests: XCTestCase {
         }
     }
 
+    /// Reports a space, and expects it on the main card. Away from the other tests'
+    /// streets, because the report stays on the phone for a while.
+    func testReportingASpace() {
+        move(to: (32.0905, 34.7800, 0), speed: 0)
+        let app = launchLobby()
+        app.buttons["home.report"].tap()
+        XCTAssertTrue(app.buttons["report.seen"].waitForExistence(timeout: 10))
+        sleep(1)
+        picture("10-report-he", app)
+        app.buttons["report.seen"].tap()
+        let card = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == 'home.featured' AND label CONTAINS %@", "דווחה פנויה")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        picture("10-reported-he", app)
+    }
+
     func testGarage() {
         let app = launchLobby()
         app.buttons["home.settings"].tap()
@@ -95,9 +112,9 @@ final class HonimUITests: XCTestCase {
         picture("9-details-he", app)
     }
 
-    private func launchLobby() -> XCUIApplication {
+    private func launchLobby(with arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>"]
+        app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>"] + arguments
         app.launch()
         XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
         return app

@@ -6,7 +6,8 @@ final class TourTests: XCTestCase {
     func testTour() {
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 32.0704, longitude: 34.7737))
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>", "-demoDrive", "YES"]
+        app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>", "-demoDrive", "YES",
+                               "-demoReports", "YES"]
         app.launch()
         XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
         sleep(6)
@@ -17,6 +18,11 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(app.buttons["home.car"].waitForExistence(timeout: 10))
         sleep(3)
         app.buttons["home.car"].tap()
-        sleep(5)
+        XCTAssertTrue(app.buttons["car.leave"].waitForExistence(timeout: 10))
+        sleep(4)
+        app.buttons["car.leave"].tap()
+        sleep(2)
+        app.buttons["home.report"].tap()
+        sleep(4)
     }
 }

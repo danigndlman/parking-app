@@ -13,14 +13,16 @@ struct NavigationScreen: View {
     private var session: NavigationSession { model.navigation }
 
     var body: some View {
+        @Bindable var model = model
         @Bindable var session = model.navigation
         Map(position: $camera) {
+            KerbLines(stretches: model.stretches)
             if let line = session.lineAhead {
                 RouteLine(line: line, width: 15)
             }
             if let spot = session.spot {
                 Annotation(spot.name, coordinate: spot.coordinate.clCoordinate, anchor: .bottom) {
-                    ParkingPin(text: spot.name, isChosen: true)
+                    ParkingPin(text: spot.name, isChosen: true, isReported: spot.isReported)
                 }
                 .annotationTitles(.hidden)
             }
@@ -69,6 +71,7 @@ struct NavigationScreen: View {
         .alert(t(.navNoMore), isPresented: $session.ranOutOfSpots) {
             Button(t(.commonClose), role: .cancel) {}
         }
+        .confirmation($model.notice)
     }
 
     /// Keeps the driver on screen, with the road ahead pointing up.
@@ -199,6 +202,18 @@ struct NavigationScreen: View {
                 HStack {
                     speedometer
                     Spacer()
+                    Button { model.report(.seen) } label: {
+                        Label(t(.reportSeen), systemImage: "eye.fill")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(Color.primary)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 50)
+                            .background(Color("Panel"), in: Capsule())
+                            .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("nav.report")
                     if !isFollowing { recenterButton }
                 }
                 .padding(.horizontal, 14)
@@ -254,8 +269,21 @@ struct NavigationScreen: View {
         }
         .buttonStyle(.plain)
         TripBar(fraction: tripFraction, car: model.carStyle)
+        if let spot = session.spot {
+            HStack(spacing: 8) {
+                Image(systemName: "parkingsign.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(Color(spot.isReported ? "Mint" : "CurbBlue"))
+                    .accessibilityHidden(true)
+                Text(spot.name).font(.headline)
+                Text(model.status(of: spot)).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .accessibilityElement(children: .combine)
+        }
         Button { session.goToNextSpot() } label: {
-            Label(t(.navFull), systemImage: "arrow.triangle.swap")
+            Label(t(.navTaken), systemImage: "arrow.triangle.swap")
         }
         .buttonStyle(MainActionStyle(tone: .sun))
         .accessibilityIdentifier("nav.next")
@@ -278,8 +306,7 @@ struct NavigationScreen: View {
         if let name = session.spot?.name { Text(name).font(.headline) }
         Text(t(.navArrivedText)).foregroundStyle(.secondary)
         Button {
-            guard let coordinate = model.here ?? session.spot?.coordinate else { return }
-            model.car.park(at: coordinate, placeName: session.spot?.name)
+            model.park(in: session.spot)
             session.end()
         } label: {
             Label(t(.navSavePark), systemImage: "car.fill")
@@ -287,7 +314,7 @@ struct NavigationScreen: View {
         .buttonStyle(MainActionStyle())
         .accessibilityIdentifier("nav.savePark")
         HStack {
-            Button(t(.navFull)) { session.goToNextSpot() }
+            Button(t(.navTaken)) { session.goToNextSpot() }
             Spacer()
             endButton
         }

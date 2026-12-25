@@ -1,7 +1,20 @@
 import MapKit
+import ParkingCore
 import SwiftUI
 
-/// The way to the car park: one bold line that stays readable among 3D buildings.
+/// Blue and white, like the kerb: the streets where parking is allowed.
+struct KerbLines: MapContent {
+    let stretches: [ParkingStretch]
+
+    var body: some MapContent {
+        ForEach(stretches, id: \.self) { stretch in
+            MapPolyline(coordinates: stretch.path.map(\.clCoordinate))
+                .stroke(Color("CurbBlue").opacity(0.75), style: StrokeStyle(lineWidth: 4, dash: [9, 7]))
+        }
+    }
+}
+
+/// The way to the space: one bold line that stays readable among 3D buildings.
 struct RouteLine: MapContent {
     let line: [CLLocationCoordinate2D]
     let width: CGFloat

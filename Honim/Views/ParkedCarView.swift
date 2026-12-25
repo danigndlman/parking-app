@@ -65,6 +65,14 @@ struct ParkedCarView: View {
                 if let reminder = activeReminder(car) {
                     countdown(from: car.parkedAt, to: reminder, t)
                 }
+                Button {
+                    model.report(.leaving)
+                    dismiss()
+                } label: {
+                    Label(t(.carLeave), systemImage: "megaphone.fill")
+                }
+                .buttonStyle(MainActionStyle(tone: .sun))
+                .accessibilityIdentifier("car.leave")
             }
             Section {
                 Map(initialPosition: .region(MKCoordinateRegion(

@@ -8,7 +8,7 @@ struct DrivingRoute {
     let travelTime: TimeInterval
 }
 
-/// The way to the chosen car park, shown in the lobby before setting off.
+/// The way to the chosen place, shown in the lobby before setting off.
 struct RoutePreview {
     let route: DrivingRoute
     let origin: Coordinate

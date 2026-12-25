@@ -1,7 +1,7 @@
 import ParkingCore
 import SwiftUI
 
-/// Greeting, search, the driver's own places, the nearest car park and recents.
+/// Greeting, search, the driver's own places, the best place to park and recents.
 struct LobbyPanel: View {
     @Environment(AppModel.self) private var model
     @Binding var isExpanded: Bool
@@ -160,7 +160,7 @@ struct LobbyPanel: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - The nearest car park
+    // MARK: - The best place to park
 
     @ViewBuilder
     private var nearest: some View {
@@ -184,11 +184,12 @@ struct LobbyPanel: View {
     }
 
     private func hero(_ spot: ParkingSpot) -> some View {
-        VStack(spacing: 12) {
+        let fill = Color(spot.isReported ? "Mint" : "CurbBlue")
+        return VStack(spacing: 12) {
             HStack(spacing: 14) {
                 StreetPhoto(coordinate: spot.coordinate)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(heroTitle(spot)).font(.subheadline.weight(.medium)).opacity(0.85)
+                    Text(model.status(of: spot)).font(.subheadline.weight(.semibold)).opacity(0.9)
                     Text(spot.name).font(.title2.bold()).lineLimit(2).minimumScaleFactor(0.8)
                     SpotFacts(spot: spot, showsDriveTime: false)
                 }
@@ -221,20 +222,14 @@ struct LobbyPanel: View {
         .padding(12)
         .background {
             RoundedRectangle(cornerRadius: 30)
-                .fill(Color("CurbBlue"))
+                .fill(fill)
                 .overlay {
                     RoundedRectangle(cornerRadius: 30).fill(LinearGradient(
                         colors: [.white.opacity(0.16), .clear, .black.opacity(0.14)],
                         startPoint: .top, endPoint: .bottom))
                 }
-                .shadow(color: Color("CurbBlue").opacity(0.35), radius: 14, y: 8)
+                .shadow(color: fill.opacity(0.35), radius: 14, y: 8)
         }
-    }
-
-    private func heroTitle(_ spot: ParkingSpot) -> String {
-        if model.isFull(spot) { return t(.spotFull) }
-        guard spot.id == model.nearest?.id else { return t(.homeSelected) }
-        return model.hasDestination ? t(.homeNearestToDestination) : t(.homeNearest)
     }
 
     private func waiting(_ text: String) -> some View {
@@ -287,12 +282,12 @@ struct LobbyPanel: View {
                     .font(.title3.bold())
                     .foregroundStyle(.white)
                     .frame(width: 40, height: 40)
-                    .background(model.isFull(spot) ? .gray : Color("CurbBlue"),
+                    .background(model.isTaken(spot) ? .gray : Color(spot.isReported ? "Mint" : "CurbBlue"),
                                 in: RoundedRectangle(cornerRadius: 12))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(spot.name).font(.headline).lineLimit(1)
-                    SpotFacts(spot: spot, showsDriveTime: false).foregroundStyle(.secondary)
+                    Text(model.status(of: spot)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if let time = model.driveTimes[spot.id] {
