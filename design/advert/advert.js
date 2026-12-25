@@ -70,7 +70,7 @@ function phones(t) {
   const come = out(u / .7), go = clamp((u - (LONG - .28)) / .28) ** 2, sign = i % 2 ? 1 : -1;
   $('phone').style.transform = `translate3d(${sign * (1 - come) * 900 - sign * go * 1000}px,${(1 - come) * 500 - Math.sin(u * 1.3) * 12}px,0) rotateY(${mix(s.turn[0] * 2.6, s.turn[0] * mix(1, .35, u / LONG), come)}deg) rotateX(${5 - 3 * u / LONG}deg) rotateZ(${mix(s.turn[1] * 3, s.turn[1] * mix(1, .4, u / LONG), come)}deg)`;
   const clip = window.clips?.[s.clip];
-  if (clip) $('shot').src = clip[Math.min(clip.length - 1, Math.floor(u * 30))];
+  if (clip) $('shot').src = clip[Math.min(clip.length - 1, Math.floor(u * 60))];
   let chips = '';
   const chip = (text, fill, ink, x, y, at, tilt) => { const k = back((u - at) / .4) * (1 - go); if (u > at) chips += `<div class="chip" style="background:${fill};color:${ink};${x};top:${y}px;transform:scale(${Math.max(0, k)}) rotate(${tilt}deg)">${text}</div>`; };
   if (s.clip === 'lobby') LEVELS.forEach(([text, fill, ink], k) => chip(text, fill, ink, k % 2 ? 'right:40px' : 'left:40px', 700 + k * 270, .7 + k * .5, k % 2 ? 4 : -4));

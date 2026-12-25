@@ -45,7 +45,9 @@ final class BayStage {
         addNeighbours()
         addLight()
         camera.camera = SCNCamera()
-        camera.camera?.fieldOfView = 34
+        // The same width of the car park in a low picture and on a whole screen.
+        camera.camera?.projectionDirection = .horizontal
+        camera.camera?.fieldOfView = 54
         camera.camera?.wantsHDR = false
         camera.position = SCNVector3(6.4, 5.6, 9.4)
         camera.look(at: SCNVector3(-0.2, 0.35, 0.2))

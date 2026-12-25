@@ -28,7 +28,7 @@ struct LobbyView: View {
         ZStack {
             RoadMap(contents: contents, shot: shot, insets: EdgeInsets(top: 130, leading: 0, bottom: 336, trailing: 0),
                     select: { id in withAnimation(Motion.move) { model.selectedID = id } },
-                    moved: { centre, _ in visibleCentre = centre })
+                    moved: { centre, byHand in if byHand { visibleCentre = centre } })
                 .ignoresSafeArea()
             VStack(spacing: 10) {
                 LobbyTop(sheet: $sheet)
@@ -55,6 +55,7 @@ struct LobbyView: View {
             }
         }
         .onChange(of: model.state) {
+            if model.state == .searching { visibleCentre = nil }
             if model.state == .loaded { showFeatured() }
         }
         .onChange(of: model.featured?.id) { showFeatured() }

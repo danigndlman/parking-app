@@ -77,7 +77,8 @@ final class NavigationSession {
         if let tracker, let progress, progress.distanceFromRoute < 35 {
             motion.advance(by: seconds)
             target = tracker.place(at: motion.travelled)
-            fraction = tracker.length > 0 ? min(1, motion.travelled / tracker.length) : 0
+            // The line starts under the car, so that no gap shows in front of it.
+            fraction = tracker.length > 0 ? min(1, max(0, motion.travelled - 16) / tracker.length) : 0
             shownPlace = target.coordinate
         } else {
             let place = Coordinate(current.coordinate)
