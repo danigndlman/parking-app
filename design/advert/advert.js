@@ -86,7 +86,7 @@ function brand(t, isEnd) {
   $('way').setAttribute('stroke-dashoffset', 1 - ease(clamp((t - .2) / .7)));
   // The corner beside the pin is cut out only once the pin covers it.
   const p = $('letter').firstElementChild; p.dataset.cut ??= p.getAttribute('d'); p.setAttribute('d', t > 1.15 ? p.dataset.cut : p.dataset.cut.replace('C730 100 800 122 862 164L1011 256V505L1052 517', 'C860 100 1052 240 1052 517'));
-  const c = out((t - .4) / .8); $('logocar').style.transform = `translate(${-460 * (1 - c)}px,${460 * (1 - c)}px)`; $('logocar').style.opacity = clamp((t - .4) / .15);
+  const c = out((t - .4) / .8); $('logocar').style.transform = `translate(${-460 * (1 - c)}px,${460 * (1 - c)}px)`; $('logocar').style.opacity = clamp((c - .6) / .25);
   $('logopin').style.transform = `translateY(${-900 * (1 - back((t - .85) / .55))}px)`; $('logopin').style.opacity = clamp((t - .85) / .1);
   const lift = isEnd ? 0 : 90; mark.style.transform = `translateY(${lift}px) scale(${1 + t * .006})`;
   const n = out((t - 1.1) / .6), name = $('name'); name.style.opacity = n; name.style.transform = `translateY(${lift + (1 - n) * 60}px)`;

@@ -104,7 +104,7 @@ struct LogoMark: View {
                 .animation(.smooth(duration: Motion.time(0.45)), value: isBuilt)
             road
             car
-                .offset(x: isBuilt ? 0 : -420 * scale, y: isBuilt ? 0 : 420 * scale)
+                .offset(x: isBuilt ? 0 : -90 * scale, y: isBuilt ? 0 : 90 * scale)
                 .opacity(isBuilt ? 1 : 0)
                 .animation(.smooth(duration: Motion.time(0.75)).delay(Motion.time(0.4)), value: isBuilt)
             pin
