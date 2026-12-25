@@ -7,11 +7,11 @@ iPhone app that finds street parking, not car parks: spaces reported by drivers,
 - No accounts, no analytics, no third-party packages. Maps and routes come from MapKit.
 - Only a driver's report says that a space is open, and it always shows its age. A street without a report is a place to look, and the app says so. Never show prices.
 - Reports stay on the phone until a shared database is chosen. The texts say this (`report.note`, `privacy.text`); change them together with `ReportStore`.
+- The word "free" must not appear in the store name, subtitle or screenshots.
 
 ## Street data
 - `Resources/Streets/street-parking.json` comes from OpenStreetMap (ODbL: keep the credit in Settings). `tools/street-parking.py` makes it and explains how to refresh it. Good coverage in Tel Aviv, little elsewhere.
 - Where it knows fewer than four streets, `StreetFinder` asks Apple for nearby street names and marks them unverified.
-- The word "free" must not appear in the store name, subtitle or screenshots.
 
 ## Structure
 - `Packages/ParkingCore`: logic without Apple UI frameworks. Every rule that can be tested goes here.

@@ -53,6 +53,22 @@ enum RouteService {
     }
 }
 
+extension ParkingSpot {
+    @MainActor
+    func openInAppleMaps() {
+        coordinate.openInAppleMaps(name: name, mode: MKLaunchOptionsDirectionsModeDriving)
+    }
+}
+
+extension Coordinate {
+    @MainActor
+    func openInAppleMaps(name: String?, mode: String) {
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: clCoordinate))
+        item.name = name
+        item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: mode])
+    }
+}
+
 extension MKPolyline {
     var coordinates: [CLLocationCoordinate2D] {
         var result = [CLLocationCoordinate2D](repeating: CLLocationCoordinate2D(), count: pointCount)
