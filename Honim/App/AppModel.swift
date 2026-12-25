@@ -63,6 +63,7 @@ final class AppModel {
 
     private static let reportRadius = 1_000.0
     private static let kerbRadius = 500.0
+    private let library = ParkingLibrary.load()
     private let finder = StreetFinder()
     private let carParkFinder = CarParkFinder()
     private var stretches: [ParkingStretch] = []
@@ -161,8 +162,24 @@ final class AppModel {
         case .allowed(isPaid: true, _): return localizer(.spotAllowedPaid)
         case .allowed: return localizer(.spotAllowed)
         case .unverified: return localizer(.spotUnverified)
-        case .carPark, .leaving, .reported: return localizer(.levelUnknown)
+        case .carPark: return localizer(.carParkUnnamed)
+        case .leaving, .reported: return localizer(.levelUnknown)
         }
+    }
+
+    /// What kind of car park it is, from open data. Never a price, and never how full it is.
+    func facts(of spot: ParkingSpot) -> [String] {
+        guard let facts = spot.facts else { return [] }
+        var texts: [String] = []
+        if let spaces = facts.spaces { texts.append(localizer(.carParkSpaces, spaces)) }
+        if let isPaid = facts.isPaid { texts.append(localizer(isPaid ? .carParkPaid : .carParkNoFee)) }
+        switch facts.structure {
+        case .plain: break
+        case .underground: texts.append(localizer(.carParkUnderground))
+        case .multiStorey: texts.append(localizer(.carParkMultiStorey))
+        case .parkAndRide: texts.append(localizer(.carParkAndRide))
+        }
+        return texts
     }
 
     /// Who says how full it is, and how long ago.
@@ -228,7 +245,7 @@ final class AppModel {
 
     /// The app's own name for the street, so that a report finds its street, or else Apple's.
     func streetName(at place: Coordinate) async -> String? {
-        if let street = finder.map.street(at: place) {
+        if let street = await library.value.streets.street(at: place) {
             return localizer.locale.language.languageCode == .hebrew ? street.name : street.englishName ?? street.name
         }
         return try? await StreetFinder.streetName(at: place, locale: localizer.locale)
@@ -259,13 +276,21 @@ final class AppModel {
         state = .searching
         streets = []
         carParks = []
-        stretches = finder.map.stretches(around: centre, within: AppModel.kerbRadius)
+        stretches = []
         updateSpots()
         let locale = localizer.locale
         let minimum = newArea == .aroundMe ? 60.0 : 0
         searchTask = Task {
-            async let parks = carParkFinder.carParks(around: centre)
-            let found = try? await finder.streets(around: centre, atLeast: minimum, locale: locale)
+            let library = await library.value
+            guard !Task.isCancelled else { return }
+            stretches = library.streets.stretches(around: centre, within: AppModel.kerbRadius)
+            updateSpots()
+            let known = library.atlas.carParks(around: centre, within: CarParkFinder.radius,
+                                               inEnglish: !localizer.isRightToLeft) { street in
+                street.map { localizer(.carParkOnStreet, $0) } ?? localizer(.carParkUnnamed)
+            }
+            async let parks = carParkFinder.carParks(around: centre, known: known)
+            let found = try? await finder.streets(around: centre, atLeast: minimum, in: library, locale: locale)
             let foundParks = await parks
             guard !Task.isCancelled else { return }
             streets = found ?? []

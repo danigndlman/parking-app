@@ -67,42 +67,51 @@ struct SpotBadge: View {
             .font(.title3.bold())
             .foregroundStyle(colours.ink)
             .frame(width: 44, height: 44)
-            .background(colours.fill, in: RoundedRectangle(cornerRadius: 14))
+            .background(colours.fill, in: Plate(12))
             .accessibilityHidden(true)
     }
 }
 
-/// A row of parking bays from above: mostly empty, nearly full or full.
+/// A row of parking bays from above: mostly empty, nearly full or full. Without a level the
+/// bays are only outlined. The cars drive in one after the other when the bays come into view.
 struct BayMeter: View {
-    let level: ParkingLevel
-    var ink: Color = .white
+    let level: ParkingLevel?
+    var ink: Color = Color("Paint")
+    var isActive = true
     var height: CGFloat = 30
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isParked = false
 
     var body: some View {
+        let cars = level?.baysInUse ?? 0
         HStack(spacing: 0) {
             line
             ForEach(0..<5, id: \.self) { bay in
-                ZStack {
-                    if bay < level.baysInUse {
-                        BayCar().fill(ink).padding(.vertical, height * 0.12)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-                }
-                .frame(width: height * 0.72, height: height)
+                BayCar()
+                    .fill(bay == cars - 1 && level == .few ? ink.opacity(0.9) : ink)
+                    .padding(.vertical, height * 0.12)
+                    .offset(y: isParked && bay < cars ? 0 : height * 1.1)
+                    .opacity(bay < cars ? 1 : 0)
+                    .animation(reduceMotion ? nil : .smooth(duration: Motion.time(0.55))
+                        .delay(Motion.time(Double(bay) * 0.07)), value: isParked)
+                    .frame(width: height * 0.6, height: height)
+                    .clipped()
                 line
             }
         }
-        .animation(.spring(duration: 0.5, bounce: 0.25), value: level)
+        .overlay(alignment: .top) { Rectangle().fill(ink.opacity(0.6)).frame(height: 2) }
         .accessibilityHidden(true)
+        .onAppear { isParked = isActive }
+        .onChange(of: isActive) { isParked = isActive }
     }
 
     private var line: some View {
-        Capsule().fill(ink.opacity(0.55)).frame(width: 2, height: height)
+        Rectangle().fill(ink.opacity(0.6)).frame(width: 2, height: height)
     }
 }
 
 /// A car from above, with its windows cut out.
-private struct BayCar: Shape {
+struct BayCar: Shape {
     func path(in rect: CGRect) -> Path {
         let width = min(rect.width * 0.66, rect.height * 0.56)
         let body = CGRect(x: rect.midX - width / 2, y: rect.minY, width: width, height: rect.height)
@@ -129,19 +138,20 @@ struct LevelLegend: View {
             ForEach(ParkingLevel.allCases, id: \.self) { item(t($0.nameKey), $0.fill) }
             item(t(.levelUnknown), Color("CurbBlue"))
         }
-        .font(.footnote.weight(.semibold))
+        .font(.app(.caption, .semibold))
+        .foregroundStyle(Color("Paint"))
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .padding(.horizontal, 14)
-        .frame(height: 34)
-        .floatingSurface(cornerRadius: 17)
+        .padding(.horizontal, 12)
+        .frame(height: 28)
+        .background(Color("Panel"), in: Plate(9))
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
     }
 
     private func item(_ text: String, _ colour: Color) -> some View {
         HStack(spacing: 5) {
-            Circle().fill(colour).frame(width: 11, height: 11)
+            Plate(3).fill(colour).frame(width: 12, height: 12)
             Text(text)
         }
     }
@@ -154,62 +164,38 @@ struct FilterBar: View {
 
     var body: some View {
         let t = model.localizer
-        HStack(spacing: 4) {
-            choice(.all, t(.filterAll), "sparkle.magnifyingglass")
-            choice(.streets, t(.filterStreets), "road.lanes")
-            choice(.carParks, t(.filterCarParks), "parkingsign")
+        HStack(spacing: 0) {
+            choice(.all, t(.filterAll))
+            choice(.streets, t(.filterStreets))
+            choice(.carParks, t(.filterCarParks))
         }
-        .padding(4)
-        .background(Color("PanelFill"), in: Capsule())
+        .padding(.horizontal, 4)
+        .background(Color("Panel"), in: Plate(14))
+        .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
     }
 
-    private func choice(_ filter: ParkingFilter, _ name: String, _ symbol: String) -> some View {
+    /// The chosen one is underlined like a painted line on the road.
+    private func choice(_ filter: ParkingFilter, _ name: String) -> some View {
         let isChosen = model.filter == filter
         return Button {
-            withAnimation(.spring(duration: 0.35, bounce: 0.2)) { model.filter = filter }
+            withAnimation(Motion.move) { model.filter = filter }
         } label: {
-            Label(name, systemImage: symbol)
-                .font(.subheadline.bold())
-                .foregroundStyle(isChosen ? .white : Color.primary)
+            Text(name)
+                .font(.app(.subheadline, .bold))
+                .foregroundStyle(Color("Paint").opacity(isChosen ? 1 : 0.66))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .background {
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .overlay(alignment: .bottom) {
                     if isChosen {
-                        Capsule().fill(Color("CurbBlue")).matchedGeometryEffect(id: "chosen", in: selection)
+                        Rectangle().fill(Color("Paint")).frame(height: 4).padding(.horizontal, 10)
+                            .matchedGeometryEffect(id: "chosen", in: selection)
                     }
                 }
-                .contentShape(Capsule())
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .accessibilityAddTraits(isChosen ? .isSelected : [])
         .accessibilityIdentifier("filter.\(filter.rawValue)")
-    }
-}
-
-/// Rings that spread over the map while the app looks for parking.
-struct SearchRings: View {
-    let pitch: Double
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isSpread = false
-
-    var body: some View {
-        ZStack {
-            ForEach(0..<3, id: \.self) { ring in
-                Circle()
-                    .fill(Color("CurbBlue").opacity(0.16))
-                    .overlay(Circle().strokeBorder(Color("CurbBlue").opacity(0.7), lineWidth: 3))
-                    .scaleEffect(isSpread ? 1 : 0.12)
-                    .opacity(isSpread ? 0 : 1)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 1.8).repeatForever(autoreverses: false)
-                        .delay(Double(ring) * 0.6), value: isSpread)
-            }
-        }
-        .frame(width: 420, height: 420)
-        .scaleEffect(y: max(0.4, cos(pitch * .pi / 180))) // lies on the ground
-        .opacity(reduceMotion ? 0 : 1)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .onAppear { isSpread = true }
     }
 }

@@ -1,10 +1,11 @@
 import XCTest
 
-/// Run with the simulator set to dark: `xcrun simctl ui booted appearance dark`.
+/// The map is dark after sunset. `-mapLight night` shows it at any hour.
 final class NightTests: XCTestCase {
     func testLobbyAndDrivingAtNight() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>", "-demoReports", "YES"]
+        app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>", "-demoReports", "YES",
+                               "-mapLight", "night"]
         app.launch()
         XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
         sleep(4)

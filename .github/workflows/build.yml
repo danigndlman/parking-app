@@ -47,7 +47,8 @@ jobs:
             -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/day.xcresult \
             -skip-testing:HonimUITests/NightTests -skip-testing:HonimUITests/TourTests
       - name: Record a visit to the app
-        if: always()
+        # "[no recording]" saves the minutes of the slow recording.
+        if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[no recording]') }}
         run: |
           mkdir -p build/pictures
           xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
@@ -64,7 +65,6 @@ jobs:
         if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[recording only]') }}
         run: |
           xcrun simctl location "$UDID" set 32.0704,34.7737
-          xcrun simctl ui "$UDID" appearance dark
           xcrun simctl privacy "$UDID" grant location com.danigendelman.honim
           xcodebuild test-without-building -project Honim.xcodeproj -scheme Honim \
             -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/night.xcresult \

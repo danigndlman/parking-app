@@ -11,7 +11,7 @@ public struct ParkingSpot: Identifiable, Hashable, Codable, Sendable {
         case allowed(isPaid: Bool?, zone: String?)
         /// A street nearby. The driver has to check the signs.
         case unverified
-        case carPark(address: String?)
+        case carPark(CarParkFacts)
     }
 
     public let id: String
@@ -31,12 +31,12 @@ public struct ParkingSpot: Identifiable, Hashable, Codable, Sendable {
         self.reading = reading
     }
 
-    public init(carPark name: String, id: String, coordinate: Coordinate, address: String? = nil,
+    public init(carPark name: String, id: String, coordinate: Coordinate, facts: CarParkFacts = CarParkFacts(),
                 reading: LevelReading? = nil) {
         self.id = id
         self.name = name
         self.coordinate = coordinate
-        kind = .carPark(address: address)
+        kind = .carPark(facts)
         self.reading = reading
     }
 
@@ -59,6 +59,21 @@ public struct ParkingSpot: Identifiable, Hashable, Codable, Sendable {
     public var isCarPark: Bool {
         if case .carPark = kind { return true }
         return false
+    }
+
+    /// The same car park, completed with what another source knows about it.
+    public func with(_ facts: CarParkFacts) -> ParkingSpot {
+        guard case .carPark(var own) = kind else { return self }
+        own.address = own.address ?? facts.address
+        own.spaces = own.spaces ?? facts.spaces
+        own.isPaid = own.isPaid ?? facts.isPaid
+        if own.structure == .plain { own.structure = facts.structure }
+        return ParkingSpot(carPark: name, id: id, coordinate: coordinate, facts: own, reading: reading)
+    }
+
+    public var facts: CarParkFacts? {
+        if case .carPark(let facts) = kind { return facts }
+        return nil
     }
 
     /// Lower is better: known room, then places worth a look, then full ones.

@@ -31,13 +31,16 @@ targets:
     info:
       path: Honim/Info.plist
       properties:
-        CFBundleDisplayName: Honim
+        CFBundleDisplayName: Park & Ride
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, he]
         LSRequiresIPhoneOS: true
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: Paint
+        UIUserInterfaceStyle: Dark
+        UIAppFonts: [Rubik-Regular.ttf, Rubik-Medium.ttf, Rubik-SemiBold.ttf, Rubik-Bold.ttf, Rubik-ExtraBold.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSLocationWhenInUseUsageDescription: Your location is used to find parking near you, navigate to it, place your reports on the map and save where you parked.
         LSApplicationCategoryType: public.app-category.navigation

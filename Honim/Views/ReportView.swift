@@ -9,57 +9,58 @@ struct ReportView: View {
 
     var body: some View {
         let t = model.localizer
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(t(.reportTitle)).font(.title.weight(.heavy))
-                Text(street ?? t(.reportHere)).font(.headline).foregroundStyle(.secondary)
+        SheetPage(title: t(.reportTitle)) {
+            Label(street ?? t(.reportHere), systemImage: "mappin").font(.app(.headline, .semibold))
+            HStack(spacing: 10) {
+                ForEach(ParkingLevel.allCases, id: \.self) { bay($0, t) }
             }
-            .padding(.top, 28)
-            ForEach(ParkingLevel.allCases, id: \.self) { level in
-                button(.level(level), level.fill, level.ink) {
-                    Text(t(level.nameKey)).font(.title2.bold())
-                    Spacer(minLength: 8)
-                    BayMeter(level: level, ink: level.ink, height: 40)
+            Button { send(.leaving) } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "car.side.arrowtriangle.up.fill").font(.title2.bold()).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(t(.reportLeaving)).font(.app(.headline, .bold))
+                        Text(t(.reportLeavingText)).font(.app(.subheadline)).opacity(0.75)
+                    }
+                    Spacer(minLength: 0)
                 }
-                .accessibilityIdentifier("report.\(level.rawValue)")
+                .padding(18)
+                .background(Color("PanelFill"), in: Plate(20))
             }
-            button(.leaving, Color("PanelFill"), .primary) {
-                Image(systemName: "car.side.arrowtriangle.up.fill").font(.title2.bold())
-                    .foregroundStyle(.tint)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(t(.reportLeaving)).font(.headline)
-                    Text(t(.reportLeavingText)).font(.subheadline).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
+            .buttonStyle(PressStyle())
             .accessibilityIdentifier("report.leaving")
-            Text(t(.reportNote)).font(.footnote).foregroundStyle(.secondary)
-            Spacer(minLength: 0)
+            Text(t(.reportNote)).font(.app(.footnote)).opacity(0.7)
         }
-        .padding(.horizontal, 20)
-        .presentationDetents([.height(500)])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Color("Panel"))
+        .presentationDetents([.height(530), .large])
         .task {
             if let here = model.here { street = await model.streetName(at: here) }
         }
     }
 
-    private func button<Label: View>(_ kind: ParkingReport.Kind, _ fill: Color, _ ink: Color,
-                                     @ViewBuilder label: () -> Label) -> some View {
-        Button {
-            model.report(kind)
-            dismiss()
-        } label: {
-            HStack(spacing: 14, content: label)
-                .foregroundStyle(ink)
-                .padding(.horizontal, 20)
-                .frame(minHeight: 72)
-                .background(fill, in: RoundedRectangle(cornerRadius: 24))
-                .contentShape(Rectangle())
+    /// One bay for each answer, tall enough for a thumb.
+    private func bay(_ level: ParkingLevel, _ t: Localizer) -> some View {
+        Button { send(.level(level)) } label: {
+            VStack(spacing: 14) {
+                BayMeter(level: level, ink: level.ink, height: 34).scaleEffect(x: 1, y: -1)
+                Image(systemName: level.symbol).font(.system(size: 34, weight: .black))
+                Text(t(level.nameKey))
+                    .font(.app(.headline, .bold))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2, reservesSpace: true)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(level.ink)
+            .padding(.top, 16)
+            .padding(.bottom, 8)
+            .frame(maxWidth: .infinity)
+            .background(level.fill, in: Plate(20))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
+        .accessibilityIdentifier("report.\(level.rawValue)")
+    }
+
+    private func send(_ kind: ParkingReport.Kind) {
+        model.report(kind)
+        dismiss()
     }
 }
 
@@ -68,23 +69,24 @@ extension View {
     func confirmation(_ text: Binding<String?>) -> some View {
         overlay {
             if let message = text.wrappedValue {
-                Label(message, systemImage: "checkmark.circle.fill")
-                    .font(.headline)
+                Label(message, systemImage: "checkmark")
+                    .font(.app(.headline, .bold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 20)
-                    .frame(minHeight: 54)
-                    .background(Color("Mint"), in: Capsule())
+                    .padding(.horizontal, 22)
+                    .frame(minHeight: 60)
+                    .background(Color("LevelOpen"), in: Plate(18))
+                    .overlay { Plate(18).strokeBorder(.white, lineWidth: 3) }
                     .shadow(color: .black.opacity(0.25), radius: 10, y: 5)
-                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
                     .allowsHitTesting(false)
                     .task(id: message) {
                         AccessibilityNotification.Announcement(message).post()
-                        try? await Task.sleep(for: .seconds(2.5))
+                        try? await Task.sleep(for: .seconds(Motion.time(2.5)))
                         if !Task.isCancelled { text.wrappedValue = nil }
                     }
             }
         }
-        .animation(.spring(duration: 0.35, bounce: 0.3), value: text.wrappedValue)
+        .animation(Motion.land, value: text.wrappedValue)
         .sensoryFeedback(.success, trigger: text.wrappedValue) { _, new in new != nil }
     }
 }

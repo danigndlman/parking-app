@@ -35,9 +35,4 @@ final class SavedPlacesTests: XCTestCase {
         let data = try JSONEncoder().encode(places)
         XCTAssertEqual(try JSONDecoder().decode(SavedPlaces.self, from: data), places)
     }
-
-    func testGreetingFollowsTheClock() {
-        XCTAssertEqual([4, 5, 12, 17, 22].map(Greeting.key(hour:)),
-                       [.lobbyNight, .lobbyMorning, .lobbyAfternoon, .lobbyEvening, .lobbyNight])
-    }
 }

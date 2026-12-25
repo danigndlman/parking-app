@@ -99,6 +99,7 @@ final class HonimUITests: XCTestCase {
     func testCarParksAndStreets() {
         move(to: TelAvivDrive.points[0], speed: 0)
         let app = launchLobby(with: ["-demoReports", "YES"])
+        picture("11-all-he", app)
         for filter in ["carParks", "streets"] {
             app.buttons["filter.\(filter)"].tap()
             XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 10))
@@ -106,15 +107,23 @@ final class HonimUITests: XCTestCase {
             picture("11-\(filter)-he", app)
         }
         app.buttons["filter.all"].tap()
-        app.swipeUp()
-        sleep(1)
-        picture("11-expanded-he", app)
+        app.descendants(matching: .any)["home.featured"].firstMatch.swipeRight()
+        sleep(4)
+        picture("11-swiped-he", app)
     }
 
-    func testGarage() {
+    func testSettingsAndGarage() {
         let app = launchLobby()
+        app.buttons["home.search"].tap()
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 10))
+        sleep(2)
+        picture("8-search-he", app)
+        app.buttons["סגירה"].tap()
+        sleep(1)
         app.buttons["home.settings"].tap()
         XCTAssertTrue(app.buttons["settings.garage"].waitForExistence(timeout: 10))
+        sleep(1)
+        picture("8-settings-he", app)
         app.buttons["settings.garage"].tap()
         sleep(3)
         picture("8-garage-he", app)

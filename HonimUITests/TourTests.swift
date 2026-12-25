@@ -1,60 +1,64 @@
 import CoreLocation
 import XCTest
 
-/// One visit to the app at a calm pace. The build records the screen while it runs.
+/// One visit to the app at a calm pace. The build records the screen while it runs. The app
+/// moves in slow motion, because a simulator cannot draw every frame in time, and the video is
+/// sped up again by the same factor.
 final class TourTests: XCTestCase {
+    private let slowness = 3.0
+
     func testTour() {
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 32.0704, longitude: 34.7737))
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>", "-demoDrive", "YES",
-                               "-demoReports", "YES"]
+                               "-demoReports", "YES", "-demoSlow", "\(slowness)", "-mapLight", "day"]
         app.launch()
         XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
-        sleep(5)
+        rest(4)
+        for _ in 0..<2 {
+            app.buttons["home.navigate"].swipeRight() // the next card, in Hebrew
+            rest(3)
+        }
         app.buttons["filter.carParks"].tap()
-        sleep(5)
+        rest(3.5)
         searchDestination(app)
         app.buttons["filter.streets"].tap()
-        sleep(5)
+        rest(3)
         app.buttons["home.navigate"].tap()
-        XCTAssertTrue(app.buttons["nav.savePark"].waitForExistence(timeout: 240))
-        sleep(4)
+        XCTAssertTrue(app.buttons["nav.savePark"].waitForExistence(timeout: 700))
+        rest(4)
         app.buttons["nav.savePark"].tap()
-        XCTAssertTrue(app.buttons["home.car"].waitForExistence(timeout: 10))
-        sleep(3)
-        app.buttons["home.car"].tap()
-        XCTAssertTrue(app.buttons["car.leave"].waitForExistence(timeout: 10))
-        sleep(4)
-        app.buttons["car.leave"].tap()
-        sleep(2)
+        XCTAssertTrue(app.buttons["home.report"].waitForExistence(timeout: 20))
+        rest(2)
         app.buttons["home.report"].tap()
         XCTAssertTrue(app.buttons["report.open"].waitForExistence(timeout: 10))
-        sleep(4)
+        rest(2.5)
         app.buttons["report.open"].tap()
-        sleep(5)
+        rest(4)
     }
 
     /// Looks for parking at another place, and comes back. The recording goes on without it
     /// when Apple's search has no answer.
     private func searchDestination(_ app: XCUIApplication) {
         app.buttons["home.search"].tap()
-        let field = app.searchFields.firstMatch
+        let field = app.textFields["search.field"]
         guard field.waitForExistence(timeout: 5) else { return }
-        field.tap()
         field.typeText("דיזנגוף סנטר")
-        let result = app.cells.buttons.firstMatch
+        let result = app.buttons["search.result"].firstMatch
         if result.waitForExistence(timeout: 10) {
-            sleep(1)
+            rest(1)
             result.tap()
         }
         let back = app.buttons["קרוב אליי"]
-        if back.waitForExistence(timeout: 10) {
-            sleep(8)
+        if back.waitForExistence(timeout: 20) {
+            rest(5)
             back.tap()
-            sleep(4)
+            rest(3)
         } else if app.buttons["סגירה"].exists {
             app.buttons["סגירה"].tap()
-            sleep(1)
+            rest(1)
         }
     }
+
+    private func rest(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds * slowness) }
 }

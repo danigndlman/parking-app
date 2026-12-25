@@ -13,93 +13,92 @@ struct ParkedCarView: View {
 
     var body: some View {
         let t = model.localizer
-        NavigationStack {
-            Group {
-                if let car = model.car.car {
-                    details(car, t)
-                } else {
-                    empty(t)
-                }
-            }
-            .navigationTitle(t(.carTitle))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(t(.commonDone)) { dismiss() }
-                }
-            }
-            .alert(t(.carNoLocation), isPresented: $hasNoLocation) {
-                Button(t(.commonClose), role: .cancel) {}
-            }
+        SheetPage(title: model.car.car == nil ? t(.carEmptyTitle) : t(.carTitle)) {
+            BayScene(car: model.carStyle, drivesIn: true)
+                .frame(height: 230)
+                .padding(.horizontal, -20)
+                .padding(.top, -20)
+            if let car = model.car.car { details(car, t) } else { empty(t) }
+        }
+        .alert(t(.carNoLocation), isPresented: $hasNoLocation) {
+            Button(t(.commonClose), role: .cancel) {}
         }
         .onAppear { note = model.car.car?.note ?? "" }
     }
 
+    @ViewBuilder
     private func empty(_ t: Localizer) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            StreetScene(car: model.carStyle)
-                .clipShape(RoundedRectangle(cornerRadius: 26))
-            Text(t(.carEmptyTitle)).font(.title.bold()).padding(.top, 10)
-            Text(t(.carEmptyText)).foregroundStyle(.secondary)
-            Button(t(.homeSaveHere)) {
-                if let here = model.here {
-                    model.car.park(at: here, placeName: nil)
-                    note = ""
-                } else {
-                    hasNoLocation = true
-                }
+        Text(t(.carEmptyText)).opacity(0.85)
+        Button(t(.homeSaveHere)) {
+            if let here = model.here {
+                model.car.park(at: here, placeName: nil)
+                note = ""
+            } else {
+                hasNoLocation = true
             }
-            .buttonStyle(MainActionStyle())
-            .accessibilityIdentifier("car.save")
-            .padding(.top, 10)
         }
-        .padding(20)
+        .buttonStyle(MainActionStyle())
+        .accessibilityIdentifier("car.save")
     }
 
+    @ViewBuilder
     private func details(_ car: ParkedCar, _ t: Localizer) -> some View {
-        List {
-            Section {
-                StreetScene(car: model.carStyle)
-                    .frame(height: 210)
-                    .listRowInsets(EdgeInsets())
-                if let reminder = activeReminder(car) {
-                    countdown(from: car.parkedAt, to: reminder, t)
-                }
-                Button {
-                    model.report(.leaving)
-                    dismiss()
-                } label: {
-                    Label(t(.carLeave), systemImage: "megaphone.fill")
-                }
-                .buttonStyle(MainActionStyle(tone: .sun))
-                .accessibilityIdentifier("car.leave")
+        if let reminder = activeReminder(car) { countdown(from: car.parkedAt, to: reminder, t) }
+        Button {
+            car.coordinate.openInAppleMaps(name: t(.carTitle), mode: MKLaunchOptionsDirectionsModeWalking)
+        } label: {
+            RoadLabel(text: t(.carWalk))
+        }
+        .buttonStyle(MainActionStyle())
+        Button {
+            model.report(.leaving)
+            dismiss()
+        } label: {
+            Label(t(.carLeave), systemImage: "megaphone.fill")
+        }
+        .buttonStyle(MainActionStyle(isQuiet: true))
+        .accessibilityIdentifier("car.leave")
+        Map(initialPosition: .region(MKCoordinateRegion(
+            center: car.coordinate.clCoordinate, latitudinalMeters: 350, longitudinalMeters: 350)),
+            interactionModes: []) {
+            UserAnnotation()
+            Annotation("", coordinate: car.coordinate.clCoordinate, anchor: .bottom) {
+                PinShape().fill(Color("Pin"))
+                    .overlay(alignment: .top) {
+                        Circle().fill(.white).padding(8)
+                            .overlay { Image(systemName: "car.fill").font(.headline).foregroundStyle(Color("Ink")) }
+                            .aspectRatio(1, contentMode: .fit)
+                    }
+                    .frame(width: 48, height: 64)
             }
-            Section {
-                Map(initialPosition: .region(MKCoordinateRegion(
-                    center: car.coordinate.clCoordinate, latitudinalMeters: 350, longitudinalMeters: 350))) {
-                    UserAnnotation()
-                    Marker(t(.carTitle), systemImage: "car.fill", coordinate: car.coordinate.clCoordinate)
-                        .tint(.green)
+        }
+        .frame(height: 190)
+        .clipShape(Plate(20))
+        Rows {
+            if let place = car.placeName { Fact(t(.carPlace), place) }
+            Fact(t(.carParkedAt), t.time(car.parkedAt))
+            TextField(text: $note) { Text(t(.carNote)).foregroundStyle(Color("Paint").opacity(0.65)) }
+                .submitLabel(.done)
+                .onChange(of: note) { model.car.setNote(note) }
+                .row()
+        }
+        reminder(car, t)
+        Button(t(.carClear), role: .destructive) { confirmsClearing = true }
+            .font(.app(.body, .semibold))
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .confirmationDialog(t(.carClearConfirm), isPresented: $confirmsClearing, titleVisibility: .visible) {
+                Button(t(.carClear), role: .destructive) {
+                    model.car.clear()
+                    note = ""
                 }
-                .frame(height: 220)
-                .listRowInsets(EdgeInsets())
-                Button {
-                    car.coordinate.openInAppleMaps(name: t(.carTitle),
-                                                   mode: MKLaunchOptionsDirectionsModeWalking)
-                } label: {
-                    Label(t(.carWalk), systemImage: "figure.walk")
-                }
+                Button(t(.commonCancel), role: .cancel) {}
             }
-            Section {
-                if let place = car.placeName {
-                    LabeledContent(t(.carPlace), value: place)
-                }
-                LabeledContent(t(.carParkedAt), value: t.time(car.parkedAt))
-                TextField(t(.carNote), text: $note)
-                    .submitLabel(.done)
-                    .onChange(of: note) { model.car.setNote(note) }
-            }
-            Section {
+    }
+
+    @ViewBuilder
+    private func reminder(_ car: ParkedCar, _ t: Localizer) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Rows {
                 Menu {
                     ForEach(reminderMinutes, id: \.self) { minutes in
                         Button(label(minutes, t)) { setReminder(minutes, t) }
@@ -107,55 +106,28 @@ struct ParkedCarView: View {
                     if activeReminder(car) != nil {
                         Button(t(.carReminderNone), role: .destructive) { setReminder(nil, t) }
                     }
-                } label: {
-                    Label(t(.carReminder), systemImage: "bell")
-                }
-            } footer: {
-                if model.car.remindersDenied {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(t(.carReminderDenied))
-                        Button(t(.commonOpenSettings)) { openSystemSettings() }.font(.footnote)
-                    }
-                } else if let date = activeReminder(car) {
-                    Text(t(.carReminderSet, t.time(date)))
-                }
+                } label: { ActionRow(t(.carReminder), "bell.fill") }
             }
-            Section {
-                Button(t(.carClear), role: .destructive) { confirmsClearing = true }
-                    .confirmationDialog(t(.carClearConfirm), isPresented: $confirmsClearing,
-                                        titleVisibility: .visible) {
-                        Button(t(.carClear), role: .destructive) {
-                            model.car.clear()
-                            note = ""
-                        }
-                        Button(t(.commonCancel), role: .cancel) {}
-                    }
+            if model.car.remindersDenied {
+                Text(t(.carReminderDenied)).font(.app(.footnote)).opacity(0.75)
+                Button(t(.commonOpenSettings)) { openSystemSettings() }
+                    .font(.app(.subheadline, .bold))
+                    .frame(minHeight: 44)
+            } else if let date = activeReminder(car) {
+                Text(t(.carReminderSet, t.time(date))).font(.app(.footnote)).opacity(0.75)
             }
         }
     }
 
+    /// The bays of time that are left, as a line that gets shorter.
     private func countdown(from start: Date, to end: Date, _ t: Localizer) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let left = max(0, end.timeIntervalSince(timeline.date))
             let total = max(1, end.timeIntervalSince(start))
-            HStack(spacing: 18) {
-                Image(systemName: "parkingsign")
-                    .font(.largeTitle.weight(.heavy))
-                    .foregroundStyle(.tint)
-                    .frame(width: 92, height: 92)
-                    .overlay {
-                        Circle().stroke(Color("PanelFill"), lineWidth: 10)
-                        Circle()
-                            .trim(from: 0, to: min(1, left / total))
-                            .stroke(Color("CurbBlue"), style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                    }
-                    .padding(6)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(t(.carTimeLeft)).foregroundStyle(.secondary)
-                    Text(end, style: .timer).font(.largeTitle.weight(.heavy)).monospacedDigit()
-                }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(t(.carTimeLeft)).opacity(0.75)
+                Text(end, style: .timer).font(.app(size: 46)).monospacedDigit()
+                TripKerb(fraction: min(1, left / total)).clipShape(Plate(4))
             }
             .accessibilityElement(children: .combine)
         }

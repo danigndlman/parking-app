@@ -3,64 +3,53 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         @Bindable var model = model
         let t = model.localizer
         NavigationStack {
-            Form {
-                Section {
-                    NavigationLink {
-                        GarageView()
-                            .ignoresSafeArea(edges: .top)
-                    } label: {
-                        HStack(spacing: 14) {
-                            model.carStyle.side.resizable().scaledToFit().frame(width: 72)
-                                .accessibilityHidden(true)
-                            Text(t(.garageTitle))
-                        }
-                    }
+            SheetPage(title: t(.settingsTitle)) {
+                NavigationLink { GarageView(isInside: true) } label: { car(t) }
+                    .buttonStyle(PressStyle())
                     .accessibilityIdentifier("settings.garage")
-                }
-                Section {
-                    Picker(t(.settingsLanguage), selection: language) {
-                        Text(t(.settingsLanguageSystem)).tag(AppLanguage.system)
-                        // Each language is written in itself, so anyone can find theirs.
-                        Text(verbatim: "עברית").tag(AppLanguage.he)
-                        Text(verbatim: "English").tag(AppLanguage.en)
-                    }
-                    .accessibilityIdentifier("settings.language")
-                } footer: {
-                    Text(t(.settingsLanguageNote))
-                }
-                Section {
+                Rows {
                     Toggle(t(.settingsVoice), isOn: $model.voiceEnabled)
                     Toggle(t(.settingsTraffic), isOn: $model.showsTraffic)
                 }
-                Section {
-                    NavigationLink(t(.settingsPrivacy)) {
-                        ScrollView {
-                            Text(t(.privacyText))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding()
+                .toggleStyle(BayToggleStyle())
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(t(.settingsLanguage)).font(.app(.headline, .bold))
+                    // Each language is written in itself, so anyone can find theirs.
+                    Choices(options: [(.system, t(.settingsLanguageSystem)), (.he, "עברית"), (.en, "English")],
+                            choice: language)
+                    Text(t(.settingsLanguageNote)).font(.app(.footnote)).opacity(0.7)
+                }
+                Rows {
+                    NavigationLink {
+                        SheetPage(title: t(.settingsPrivacy), isInside: true) {
+                            Text(t(.privacyText)).lineSpacing(4)
                         }
-                        .navigationTitle(t(.settingsPrivacy))
-                    }
-                    LabeledContent(t(.settingsVersion), value: version)
+                    } label: { ActionRow(t(.settingsPrivacy), "hand.raised.fill") }
+                    .buttonStyle(PressStyle())
+                    Fact(t(.settingsVersion), version)
                 }
-                Section(t(.settingsAbout)) {
-                    Text(t(.settingsAboutText)).foregroundStyle(.secondary)
-                }
-            }
-            .navigationTitle(t(.settingsTitle))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(t(.commonDone)) { dismiss() }
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(t(.settingsAbout)).font(.app(.headline, .bold))
+                    Text(t(.settingsAboutText)).font(.app(.subheadline)).opacity(0.75)
                 }
             }
         }
+    }
+
+    private func car(_ t: Localizer) -> some View {
+        HStack(spacing: 16) {
+            model.carStyle.side.resizable().scaledToFit().frame(width: 104).accessibilityHidden(true)
+            Text(t(.garageTitle)).font(.app(.title3, .bold)).multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.forward").font(.headline.bold()).accessibilityHidden(true)
+        }
+        .padding(18)
+        .background(Color("PanelFill"), in: Plate(20))
     }
 
     private var language: Binding<AppLanguage> {

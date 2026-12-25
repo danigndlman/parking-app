@@ -8,55 +8,96 @@ struct DestinationSearchView: View {
     let purpose: PlacePurpose
     @State private var search = DestinationSearch()
     @State private var query = ""
-    @State private var isPresented = true
     @State private var isResolving = false
     @State private var failed = false
+    @FocusState private var isTyping: Bool
 
     var body: some View {
         let t = model.localizer
-        NavigationStack {
-            List(search.results, id: \.self) { result in
-                Button { choose(result) } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(result.title)
-                        if !result.subtitle.isEmpty {
-                            Text(result.subtitle).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+        SheetPage(title: t(titleKey)) {
+            field(t)
+            if isResolving {
+                RunningKerb()
+            } else if query.isEmpty {
+                recent(t)
+            } else if search.hasNoResults {
+                Text(t(.searchNoResults)).font(.app(.headline, .semibold))
             }
+            LazyVStack(spacing: 2) {
+                ForEach(search.results, id: \.self) { result in
+                    Button { choose(result) } label: { line(result.title, result.subtitle, "mappin.and.ellipse") }
+                        .buttonStyle(PressStyle())
+                        .accessibilityIdentifier("search.result")
+                }
+            }
+            .clipShape(Plate(18))
             .disabled(isResolving)
-            .overlay {
-                if isResolving {
-                    ProgressView()
-                } else if search.results.isEmpty {
-                    ContentUnavailableView(
-                        search.hasNoResults ? t(.searchNoResults) : t(emptyKey),
-                        systemImage: "mappin.and.ellipse")
-                }
-            }
-            .navigationTitle(t(titleKey))
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, isPresented: $isPresented,
-                        placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: Text(t(.searchPrompt)))
-            .onChange(of: query) {
-                search.update(query: query, near: model.here)
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(t(.commonClose)) { dismiss() }
-                }
-            }
-            .alert(t(.homeErrorTitle), isPresented: $failed) {
-                Button(t(.commonClose), role: .cancel) {}
-            } message: {
-                Text(t(.homeErrorText))
+        }
+        .onChange(of: query) { search.update(query: query, near: model.here) }
+        .onAppear { isTyping = true }
+        .alert(t(.homeErrorTitle), isPresented: $failed) {
+            Button(t(.commonClose), role: .cancel) {}
+        } message: {
+            Text(t(.homeErrorText))
+        }
+    }
+
+    private func field(_ t: Localizer) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "magnifyingglass").font(.title3.bold()).accessibilityHidden(true)
+            TextField(text: $query) { Text(t(.searchPrompt)).foregroundStyle(Color("Ink").opacity(0.6)) }
+                .font(.app(.title3, .semibold))
+                .focused($isTyping)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .onSubmit { if let first = search.results.first { choose(first) } }
+                .accessibilityIdentifier("search.field")
+            if !query.isEmpty {
+                Button { query = "" } label: { Image(systemName: "xmark").font(.headline.bold()).frame(width: 44, height: 44) }
+                    .accessibilityLabel(t(.lobbyRecentClear))
             }
         }
+        .foregroundStyle(Color("Ink"))
+        .tint(Color("CurbBlue"))
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
+        .frame(minHeight: 58)
+        .background(Color("Paint"), in: Plate(16))
+    }
+
+    @ViewBuilder
+    private func recent(_ t: Localizer) -> some View {
+        let places = model.places.saved.recent
+        if places.isEmpty {
+            Text(t(emptyKey)).opacity(0.8)
+        } else {
+            HStack {
+                Text(t(.lobbyRecent)).font(.app(.headline, .bold))
+                Spacer()
+                Button(t(.lobbyRecentClear)) { model.places.change { $0.clearRecent() } }
+                    .font(.app(.subheadline, .semibold))
+                    .frame(minHeight: 44)
+            }
+            Rows {
+                ForEach(places) { place in
+                    Button { use(place) } label: { line(place.name, "", "clock.arrow.circlepath") }
+                        .buttonStyle(PressStyle())
+                }
+            }
+        }
+    }
+
+    private func line(_ title: String, _ subtitle: String, _ symbol: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: symbol).font(.headline).frame(width: 26).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.app(.body, .semibold))
+                if !subtitle.isEmpty { Text(subtitle).font(.app(.subheadline)).opacity(0.75) }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+        }
+        .row()
     }
 
     private var titleKey: TextKey {
@@ -70,7 +111,13 @@ struct DestinationSearchView: View {
 
     private var emptyKey: TextKey { purpose == .destination ? .searchEmpty : .searchPrompt }
 
+    private func use(_ place: Place) {
+        if purpose == .destination { model.go(to: place) } else { model.places.store(place, as: purpose) }
+        dismiss()
+    }
+
     private func choose(_ result: MKLocalSearchCompletion) {
+        isTyping = false
         isResolving = true
         Task {
             defer { isResolving = false }
@@ -79,13 +126,7 @@ struct DestinationSearchView: View {
                     failed = true
                     return
                 }
-                let place = Place(name: result.title, coordinate: coordinate)
-                if purpose == .destination {
-                    model.go(to: place)
-                } else {
-                    model.places.store(place, as: purpose)
-                }
-                dismiss()
+                use(Place(name: result.title, coordinate: coordinate))
             } catch {
                 failed = true
             }

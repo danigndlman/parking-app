@@ -1,0 +1,73 @@
+import MapKit
+import ParkingCore
+
+/// A stretch of street where parking is allowed, and how full it is when somebody knows.
+struct ParkingKerb: Hashable {
+    let stretch: ParkingStretch
+    let level: ParkingLevel?
+}
+
+struct MapPin: Equatable, Identifiable {
+    let id: String
+    let coordinate: Coordinate
+    let isCarPark: Bool
+    let level: ParkingLevel?
+    var isTaken = false
+    var isChosen = false
+    /// The drive time or the name, shown on the chosen sign only.
+    var text: String?
+    /// For VoiceOver.
+    let label: String
+}
+
+/// `number` is enough to tell two routes apart, so the points are not compared.
+struct MapRoute: Equatable {
+    let number: String
+    let path: [Coordinate]
+    static func == (a: MapRoute, b: MapRoute) -> Bool { a.number == b.number }
+}
+
+/// What the map shows. The map changes only the parts that differ from before.
+struct MapContents: Equatable {
+    struct Car: Equatable {
+        let coordinate: Coordinate
+        let heading: Double
+    }
+
+    var kerbs: [ParkingKerb] = []
+    var pins: [MapPin] = []
+    var route: MapRoute?
+    /// Where the driver is going, when parking is looked for around it.
+    var destination: Coordinate?
+    var parkedCar: Coordinate?
+    /// Waves spread from here while the app is looking for parking.
+    var searchCentre: Coordinate?
+    /// The driver's car. While driving, the map asks for its place itself.
+    var car: Car?
+    var carStyle = CarStyle.sun
+    var showsTraffic = true
+    var isNight = false
+}
+
+/// Where the map looks. A new value moves it there.
+struct MapShot: Equatable {
+    let middle: Coordinate
+    let distance: Double
+    var heading = 0.0
+    var pitch = 45.0
+
+    /// Shows all the points, from an angle.
+    static func framing(_ points: [Coordinate], minimum: Double = 800) -> MapShot? {
+        guard let first = points.first else { return nil }
+        var (south, north, west, east) = (first.latitude, first.latitude, first.longitude, first.longitude)
+        for point in points {
+            south = min(south, point.latitude)
+            north = max(north, point.latitude)
+            west = min(west, point.longitude)
+            east = max(east, point.longitude)
+        }
+        let size = Coordinate(latitude: south, longitude: west).distance(to: Coordinate(latitude: north, longitude: east))
+        return MapShot(middle: Coordinate(latitude: (south + north) / 2, longitude: (west + east) / 2),
+                       distance: max(minimum, size * 3.6))
+    }
+}

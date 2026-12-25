@@ -57,7 +57,7 @@ public struct RouteTracker: Sendable {
 
     public let maneuvers: [Maneuver]
     public let length: Double
-    let path: [Coordinate]
+    public let path: [Coordinate]
     let cumulative: [Double]
     private var lastTravelled = 0.0
 

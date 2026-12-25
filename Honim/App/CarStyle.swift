@@ -17,8 +17,6 @@ enum CarStyle: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The full studio picture, which lines up with the `kerb` picture.
-    @MainActor var stage: Image { Image("stage-\(rawValue)") }
     @MainActor var side: Image { Image("car-side-\(rawValue)") }
 
     var nameKey: TextKey {

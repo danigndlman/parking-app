@@ -68,7 +68,8 @@ public struct CityCarParks: Sendable {
             let reading = time > 0 ? level.map { LevelReading($0, at: date, from: .city) } : nil
             return ParkingSpot(carPark: name, id: "city|\(code)",
                                coordinate: Coordinate(latitude: geometry.y, longitude: geometry.x),
-                               address: attributes.ktovet?.trimmingCharacters(in: .whitespaces), reading: reading)
+                               facts: CarParkFacts(address: attributes.ktovet?.trimmingCharacters(in: .whitespaces)),
+                               reading: reading)
         }
     }
 }

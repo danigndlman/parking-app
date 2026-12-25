@@ -20,7 +20,7 @@ enum DemoDrive {
                     coordinate: place.coordinate.clCoordinate, altitude: 20,
                     horizontalAccuracy: 5, verticalAccuracy: 5,
                     course: place.heading, speed: speed, timestamp: Date()))
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.sleep(for: .seconds(Motion.time(1)))
                 travelled += speed
             }
         }

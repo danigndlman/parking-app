@@ -12,6 +12,8 @@ final class NavigationSession {
     private(set) var phase: Phase = .idle
     private(set) var spot: ParkingSpot?
     private(set) var route: DrivingRoute?
+    /// Goes up with every new route.
+    private(set) var routeNumber = 0
     private(set) var progress: RouteProgress?
     /// True after "next space" was tapped and none was left.
     var ranOutOfSpots = false
@@ -49,12 +51,45 @@ final class NavigationSession {
         return following.position - tracker.maneuvers[index].position < 400 ? following : nil
     }
 
-    /// The road still to be driven; the part behind the car is not drawn.
-    var lineAhead: [CLLocationCoordinate2D]? {
-        guard let tracker, let progress else { return nil }
-        // Starts just behind the car, which reaches its new place a moment after the line does.
-        let behind = tracker.place(at: max(0, progress.travelled - 14)).coordinate
-        return ([behind] + tracker.pathAhead(of: progress)).map(\.clCoordinate)
+    // MARK: - Movement on the screen
+
+    /// Where the car is right now, between one GPS position and the next. The map asks for
+    /// every frame, so none of this goes through SwiftUI.
+    struct Frame {
+        let place: Coordinate
+        let heading: Double
+        /// Nil away from the route.
+        let fraction: Double?
+        let speed: Double
+    }
+
+    var path: [Coordinate] { tracker?.path ?? [] }
+    @ObservationIgnored private var motion = DriveMotion()
+    @ObservationIgnored private var shownPlace: Coordinate?
+    @ObservationIgnored private var shownHeading: Double?
+
+    func frame(after seconds: Double) -> Frame? {
+        guard let current = location.current else { return nil }
+        let share = 1 - exp(-seconds / 0.35)
+        let speed = max(0, current.speed)
+        var fraction: Double?
+        let target: (coordinate: Coordinate, heading: Double)
+        if let tracker, let progress, progress.distanceFromRoute < 35 {
+            motion.advance(by: seconds)
+            target = tracker.place(at: motion.travelled)
+            fraction = tracker.length > 0 ? min(1, motion.travelled / tracker.length) : 0
+            shownPlace = target.coordinate
+        } else {
+            let place = Coordinate(current.coordinate)
+            let last = shownPlace ?? place
+            shownPlace = last.distance(to: place) > 80 ? place
+                : Coordinate(latitude: last.latitude + (place.latitude - last.latitude) * share,
+                             longitude: last.longitude + (place.longitude - last.longitude) * share)
+            target = (place, location.lastCourse ?? shownHeading ?? 0)
+        }
+        let heading = Heading.step(from: shownHeading ?? target.heading, to: target.heading, by: share)
+        shownHeading = heading
+        return Frame(place: shownPlace ?? target.coordinate, heading: heading, fraction: fraction, speed: speed)
     }
 
     var remainingTime: TimeInterval? {
@@ -108,6 +143,8 @@ final class NavigationSession {
         progress = nil
         tracker = nil
         ranOutOfSpots = false
+        shownPlace = nil
+        shownHeading = nil
         location.useBrowsingAccuracy()
         UIApplication.shared.isIdleTimerDisabled = false
     }
@@ -124,6 +161,7 @@ final class NavigationSession {
         let progress = tracker.update(at: here)
         self.tracker = tracker
         self.progress = progress
+        motion.fix(progress.travelled, speed: current.speed)
 
         let straightLine = here.distance(to: spot.coordinate)
         if straightLine < 35 || (progress.remaining < 25 && progress.distanceFromRoute < 40) {
@@ -168,6 +206,8 @@ final class NavigationSession {
     private func follow(_ new: DrivingRoute) {
         route = new
         tracker = RouteTracker(steps: new.steps)
+        routeNumber += 1
+        motion = DriveMotion()
         announcer = Announcer()
         phase = .driving
         routeTask = nil

@@ -8,32 +8,13 @@ struct ParkingListView: View {
     var body: some View {
         @Bindable var model = model
         let t = model.localizer
-        NavigationStack {
-            List {
-                Section {
-                    Picker(t(.listSort), selection: $model.sortOrder) {
-                        Text(t(.listSortDistance)).tag(ParkingOrder.distance)
-                        Text(t(.listSortDriveTime)).tag(ParkingOrder.driveTime)
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-                Section {
-                    ForEach(model.ranked) { spot in
-                        row(spot, t)
-                    }
-                } footer: {
-                    Text(t(.spotDisclaimer))
-                }
+        SheetPage(title: t(.listTitle)) {
+            Choices(options: [(.distance, t(.listSortDistance)), (.driveTime, t(.listSortDriveTime))],
+                    choice: $model.sortOrder)
+            LazyVStack(spacing: 10) {
+                ForEach(model.ranked) { row($0, t) }
             }
-            .navigationTitle(t(.listTitle))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(t(.commonDone)) { dismiss() }
-                }
-            }
+            Text(t(.spotDisclaimer)).font(.app(.footnote)).opacity(0.7)
         }
         .presentationDetents([.medium, .large])
     }
@@ -45,24 +26,20 @@ struct ParkingListView: View {
         } label: {
             HStack(spacing: 14) {
                 SpotBadge(spot: spot)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(spot.name).font(.headline)
-                    Text(model.status(of: spot)).font(.subheadline.weight(.semibold))
-                    if let source = model.source(of: spot) {
-                        Text(source).font(.footnote).foregroundStyle(.secondary)
-                    }
-                    SpotFacts(spot: spot).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(spot.name).font(.app(.headline, .bold)).multilineTextAlignment(.leading)
+                    Text(model.status(of: spot) + (model.source(of: spot).map { ", " + $0 } ?? ""))
+                        .font(.app(.subheadline, .medium))
+                    SpotFacts(spot: spot)
                 }
                 Spacer(minLength: 0)
             }
-            .contentShape(Rectangle())
+            .row()
+            .clipShape(Plate(18))
         }
-        .buttonStyle(.plain)
-        .swipeActions {
-            Button(model.isTaken(spot) ? t(.spotUnmarkTaken) : t(.spotMarkTaken)) {
-                model.toggleTaken(spot)
-            }
-            .tint(.orange)
+        .buttonStyle(PressStyle())
+        .contextMenu {
+            Button(model.isTaken(spot) ? t(.spotUnmarkTaken) : t(.spotMarkTaken)) { model.toggleTaken(spot) }
         }
     }
 }

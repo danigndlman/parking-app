@@ -43,14 +43,3 @@ public struct SavedPlaces: Codable, Equatable, Sendable {
         favourites.removeAll { $0 == place }
     }
 }
-
-public enum Greeting {
-    public static func key(hour: Int) -> TextKey {
-        switch hour {
-        case 5..<12: return .lobbyMorning
-        case 12..<17: return .lobbyAfternoon
-        case 17..<22: return .lobbyEvening
-        default: return .lobbyNight
-        }
-    }
-}

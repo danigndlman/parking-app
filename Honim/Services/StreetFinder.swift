@@ -7,26 +7,19 @@ struct StreetFinder {
     /// With this many known streets there is no need to look for others.
     private static let enough = 4
 
-    let map: StreetMap
-
-    init() {
-        let file = Bundle.main.url(forResource: "street-parking", withExtension: "json")
-        map = file.flatMap { try? StreetMap(data: Data(contentsOf: $0)) } ?? StreetMap()
-    }
-
     /// `minimum` keeps the driver from being sent to the place they are already in.
-    func streets(around centre: Coordinate, atLeast minimum: Double, locale: Locale) async throws -> [ParkingSpot] {
-        let known = map.spots(around: centre, within: StreetFinder.radius, atLeast: minimum,
-                              inEnglish: locale.language.languageCode != .hebrew)
+    func streets(around centre: Coordinate, atLeast minimum: Double, in library: ParkingLibrary,
+                 locale: Locale) async throws -> [ParkingSpot] {
+        let inEnglish = locale.language.languageCode != .hebrew
+        let known = library.streets.spots(around: centre, within: StreetFinder.radius, atLeast: minimum,
+                                          inEnglish: inEnglish)
         if known.count >= StreetFinder.enough { return known }
-        do {
-            let names = Set(known.map(\.name))
-            return known + (try await unverified(around: centre, atLeast: minimum, locale: locale))
-                .filter { !names.contains($0.name) }
-        } catch {
-            if known.isEmpty { throw error }
-            return known
-        }
+        let names = Set(known.map(\.name))
+        let nearby = library.atlas.streets(around: centre, within: StreetFinder.radius, atLeast: minimum,
+                                           inEnglish: inEnglish).filter { !names.contains($0.name) }
+        if !nearby.isEmpty || !known.isEmpty { return known + nearby }
+        // Outside Israel.
+        return try await fromApple(around: centre, atLeast: minimum, locale: locale)
     }
 
     static func streetName(at place: Coordinate, locale: Locale) async throws -> String? {
@@ -37,8 +30,8 @@ struct StreetFinder {
     }
 
     /// Asks Apple Maps for the street names at points on two rings around the centre.
-    private func unverified(around centre: Coordinate, atLeast minimum: Double,
-                            locale: Locale) async throws -> [ParkingSpot] {
+    private func fromApple(around centre: Coordinate, atLeast minimum: Double,
+                           locale: Locale) async throws -> [ParkingSpot] {
         let points = [130.0, 270.0].flatMap { distance in
             stride(from: 0.0, to: 360, by: 60).map { centre.moved(by: distance, towards: $0) }
         }

@@ -4,78 +4,63 @@ import SwiftUI
 
 struct SpotDetailView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     let spot: ParkingSpot
     let navigate: () -> Void
     @State private var street: MKLookAroundScene?
 
     var body: some View {
         let t = model.localizer
-        NavigationStack {
-            List {
-                if let street {
-                    // Apple's Look Around: the street can be opened and walked through.
-                    LookAroundPreview(initialScene: street)
-                        .frame(height: 210)
-                        .listRowInsets(EdgeInsets())
+        let isTaken = model.isTaken(spot)
+        let colours = SpotColours(spot.level, isTaken: isTaken)
+        SheetPage(title: spot.name) {
+            HStack(spacing: 16) {
+                BayMeter(level: isTaken ? nil : spot.level, ink: colours.ink, height: 56)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.status(of: spot)).font(.app(.title3, .heavy))
+                    Text(model.source(of: spot) ?? t(.levelUnknown)).font(.app(.subheadline, .medium))
                 }
-                Section {
-                    LabeledContent(t(.spotStatus), value: model.status(of: spot))
-                    if let source = model.source(of: spot) {
-                        LabeledContent(t(.spotSource), value: source)
-                    }
-                    if case .allowed(_, let zone?) = spot.kind {
-                        LabeledContent(t(.spotZone), value: zone)
-                    }
-                    if case .carPark(let address?) = spot.kind, !address.isEmpty {
-                        LabeledContent(t(.spotAddress), value: address)
-                    }
-                    if let distance = model.distance(to: spot) {
-                        LabeledContent(t(.spotDistance), value: t.distance(distance))
-                        if model.hasDestination {
-                            LabeledContent(t(.spotWalk),
-                                           value: t(.unitMinutes, DisplayMinutes.walking(metres: distance)))
-                        }
-                    }
-                    if let time = model.driveTimes[spot.id] {
-                        LabeledContent(t(.spotDriveTime), value: t.minutes(time))
-                    }
-                } footer: {
-                    Text(t(.spotDisclaimer))
-                }
-                Section {
-                    Menu {
-                        OpenInButtons(spot: spot)
-                    } label: {
-                        Label(t(.spotOpenIn), systemImage: "arrow.up.forward.app")
-                    }
-                    Button {
-                        model.toggleTaken(spot)
-                    } label: {
-                        Label(model.isTaken(spot) ? t(.spotUnmarkTaken) : t(.spotMarkTaken),
-                              systemImage: model.isTaken(spot) ? "arrow.uturn.backward" : "nosign")
-                    }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(colours.ink)
+            .padding(16)
+            .background(colours.fill, in: Plate(20))
+            .accessibilityElement(children: .combine)
+            if let street {
+                // Apple's Look Around: the street can be opened and walked through.
+                LookAroundPreview(initialScene: street).frame(height: 200).clipShape(Plate(20))
+            }
+            facts(t)
+            Rows {
+                Menu { OpenInButtons(spot: spot) } label: { ActionRow(t(.spotOpenIn), "arrow.up.forward.app.fill") }
+                Button { model.toggleTaken(spot) } label: {
+                    ActionRow(isTaken ? t(.spotUnmarkTaken) : t(.spotMarkTaken), isTaken ? "arrow.uturn.backward" : "nosign")
                 }
             }
-            .navigationTitle(spot.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(t(.commonClose)) { dismiss() }
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                Button(action: navigate) {
-                    Label(t(.homeNavigate), systemImage: "location.north.fill")
-                }
+            .buttonStyle(PressStyle())
+            Text(t(.spotDisclaimer)).font(.app(.footnote)).opacity(0.7)
+        } footer: {
+            Button(action: navigate) { RoadLabel(text: t(.homeNavigate)) }
                 .buttonStyle(MainActionStyle())
-                .padding(16)
-            }
+                .padding(20)
         }
         .presentationDetents([.medium, .large])
-        .presentationBackground(Color("Panel"))
         .task {
             street = try? await MKLookAroundSceneRequest(coordinate: spot.coordinate.clCoordinate).scene
+        }
+    }
+
+    private func facts(_ t: Localizer) -> some View {
+        Rows {
+            if let time = model.driveTimes[spot.id] { Fact(t(.spotDriveTime), t.minutes(time)) }
+            if let distance = model.distance(to: spot) {
+                Fact(t(.spotDistance), t.distance(distance))
+                if model.hasDestination {
+                    Fact(t(.spotWalk), t(.unitMinutes, DisplayMinutes.walking(metres: distance)))
+                }
+            }
+            if let address = spot.facts?.address, !address.isEmpty { Fact(t(.spotAddress), address) }
+            if case .allowed(_, let zone?) = spot.kind { Fact(t(.spotZone), zone) }
+            ForEach(model.facts(of: spot), id: \.self) { ActionRow($0, "parkingsign") }
         }
     }
 }

@@ -4,10 +4,7 @@ import SwiftUI
 
 struct NavigationScreen: View {
     @Environment(AppModel.self) private var model
-    @State private var camera: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var isFollowing = true
-    @State private var mapHeading = 0.0
-    @State private var mapPitch = 56.0
 
     private var t: Localizer { model.localizer }
     private var session: NavigationSession { model.navigation }
@@ -17,89 +14,44 @@ struct NavigationScreen: View {
     var body: some View {
         @Bindable var model = model
         @Bindable var session = model.navigation
-        Map(position: $camera) {
-            // Fainter than in the lobby, so that the route stands out.
-            KerbLines(kerbs: model.kerbs, opacity: 0.4)
-            if let line = session.lineAhead {
-                RouteLine(line: line, width: 15)
-            }
-            if let spot {
-                Annotation(spot.name, coordinate: spot.coordinate.clCoordinate, anchor: .bottom) {
-                    ParkingPin(symbol: spot.symbol, text: spot.name, colours: SpotColours(spot.level), isChosen: true)
-                }
-                .annotationTitles(.hidden)
-            }
-            if !isFollowing, let place = carPlace {
-                Annotation("", coordinate: place.coordinate.clCoordinate, anchor: .center) {
-                    car(heading: place.heading)
+        RoadMap(contents: contents, drive: session, isFollowing: isFollowing,
+                insets: EdgeInsets(top: 0, leading: 0, bottom: 250, trailing: 0),
+                moved: { _, byHand in if byHand { isFollowing = false } })
+            .ignoresSafeArea()
+            .overlay {
+                if session.phase == .arrived {
+                    BayScene(car: model.carStyle, drivesIn: true)
+                        .padding(.bottom, 190)
+                        .background(Color("Panel"))
+                        .ignoresSafeArea()
+                        .transition(.opacity)
                 }
             }
-        }
-        .onMapCameraChange(frequency: .continuous) { context in
-            mapHeading = context.camera.heading
-            mapPitch = context.camera.pitch
-        }
-        .overlay {
-            // The map moves under the car. This is smoother than moving the car
-            // on the map once a second.
-            if isFollowing, let place = carPlace { car(heading: place.heading) }
-        }
-        // Keeps the car low on the screen, to leave room for the road ahead.
-        .safeAreaPadding(.top, isFollowing ? 170 : 0)
-        .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .excludingAll,
-                            showsTraffic: model.showsTraffic))
-        .mapControlVisibility(.hidden)
-        .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { _ in isFollowing = false })
-        .overlay {
-            if session.phase == .arrived {
-                StreetScene(car: model.carStyle, drivesIn: true)
-                    .overlay(Confetti())
-                    .padding(.bottom, -36) // behind the panel's round corners
-                    .ignoresSafeArea(edges: .top)
-                    .transition(.opacity)
+            .overlay(alignment: .top) { banner }
+            .overlay(alignment: .bottom) { panel }
+            .animation(Motion.fade, value: session.phase)
+            .sensoryFeedback(.success, trigger: session.phase) { _, phase in phase == .arrived }
+            .onChange(of: session.spot) { isFollowing = true }
+            .alert(t(.navNoMore), isPresented: $session.ranOutOfSpots) {
+                Button(t(.commonClose), role: .cancel) {}
             }
-        }
-        .animation(.easeOut(duration: 0.4), value: session.phase)
-        .sensoryFeedback(.success, trigger: session.phase) { _, phase in phase == .arrived }
-        .safeAreaInset(edge: .top, spacing: 0) { banner }
-        .safeAreaInset(edge: .bottom, spacing: 0) { panel }
-        .onAppear { follow(animated: false) }
-        .task {
-            // The map drops a camera set before it is on screen, and a parked car sends no updates.
-            try? await Task.sleep(for: .milliseconds(500))
-            follow()
-        }
-        .onChange(of: session.progress) { follow() }
-        .onChange(of: session.spot) { isFollowing = true }
-        .alert(t(.navNoMore), isPresented: $session.ranOutOfSpots) {
-            Button(t(.commonClose), role: .cancel) {}
-        }
-        .confirmation($model.notice)
+            .confirmation($model.notice)
     }
 
-    /// Keeps the driver on screen, with the road ahead pointing up.
-    private func follow(animated: Bool = true) {
-        guard isFollowing, let place = carPlace else { return }
-        withAnimation(animated ? .linear(duration: 0.95) : nil) {
-            camera = .camera(MapCamera(centerCoordinate: place.coordinate.clCoordinate,
-                                       distance: 340, heading: place.heading, pitch: 56))
+    private var contents: MapContents {
+        var contents = MapContents()
+        contents.kerbs = model.kerbs
+        if let spot {
+            contents.pins = [MapPin(id: spot.id, coordinate: spot.coordinate, isCarPark: spot.isCarPark, level: spot.level,
+                                    isChosen: true, text: spot.name, label: spot.name + ", " + model.status(of: spot))]
         }
-    }
-
-    /// On the road and facing along it, unless the driver has really left the route.
-    private var carPlace: (coordinate: Coordinate, heading: Double)? {
-        guard let current = model.location.current else { return nil }
-        if let progress = session.progress, progress.distanceFromRoute < 35 {
-            return (progress.onRoad, progress.heading)
+        if session.route != nil {
+            contents.route = MapRoute(number: "\(session.routeNumber)", path: session.path)
         }
-        return (Coordinate(current.coordinate), model.location.lastCourse ?? mapHeading)
-    }
-
-    private func car(heading: Double) -> some View {
-        CarModelView(style: model.carStyle, heading: heading - mapHeading, pitch: mapPitch)
-            .frame(width: 190, height: 190)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        contents.carStyle = model.carStyle
+        contents.showsTraffic = model.showsTraffic
+        contents.isNight = MapLight.isNight(at: model.here)
+        return contents
     }
 
     // MARK: - Top: the next turn
@@ -108,32 +60,32 @@ struct NavigationScreen: View {
     private var banner: some View {
         if session.phase == .driving {
             VStack(spacing: 0) {
-                HStack(spacing: 16) {
+                HStack(spacing: 14) {
                     Image(systemName: symbol(for: session.nextManeuver?.direction))
-                        .font(.system(size: 52, weight: .black))
-                        .frame(width: 92, height: 92)
-                        .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 24))
+                        .font(.system(size: 50, weight: .black))
+                        .frame(width: 76, height: 76)
                         // A right turn points right in Hebrew too.
                         .environment(\.layoutDirection, .leftToRight)
                         .contentTransition(.symbolEffect(.replace))
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: -2) {
                         if let progress = session.progress {
                             Text(t.distance(progress.distanceToManeuver))
-                                .font(.system(size: 44, weight: .heavy, design: .rounded))
+                                .font(.app(size: 42))
                                 .monospacedDigit()
                                 .contentTransition(.numericText(countsDown: true))
-                                .animation(.snappy, value: progress.distanceToManeuver)
+                                .animation(Motion.move, value: t.distance(progress.distanceToManeuver))
                         }
                         Text(session.nextManeuver.map { $0.street ?? $0.instruction } ?? t(.navContinue))
-                            .font(.title2.weight(.semibold))
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.8)
+                            .font(.app(.title3, .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .accessibilityLabel(session.nextManeuver?.instruction ?? t(.navContinue))
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(14)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
                 if let following = session.followingManeuver {
                     HStack(spacing: 8) {
                         Text(t(.navThen, ""))
@@ -142,22 +94,24 @@ struct NavigationScreen: View {
                             .accessibilityHidden(true)
                         Text(following.street ?? following.instruction)
                             .accessibilityLabel(following.instruction)
+                        Spacer(minLength: 0)
                     }
-                    .font(.headline)
+                    .font(.app(.subheadline, .bold))
                     .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 18)
-                    .padding(.vertical, 11)
-                    .background(Color("CurbShade"))
+                    .frame(minHeight: 38)
+                    .background(Color("PanelFill"))
                 }
             }
-            .foregroundStyle(.white)
-            .background(Color("CurbBlue"))
-            .clipShape(RoundedRectangle(cornerRadius: 28))
-            .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
+            .foregroundStyle(Color("Paint"))
+            .background(Color("Panel"))
+            .clipShape(Plate(22))
+            .shadow(color: .black.opacity(0.32), radius: 14, y: 6)
             .padding(.horizontal, 12)
-            .padding(.top, 8)
+            .padding(.top, 6)
+            .animation(Motion.move, value: session.followingManeuver)
             .accessibilityElement(children: .combine)
+            .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 
@@ -175,94 +129,95 @@ struct NavigationScreen: View {
     // MARK: - Bottom
 
     private var panel: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            switch session.phase {
-            case .idle, .routing:
-                HStack(spacing: 12) {
-                    ProgressView()
-                    Text(t(.navCalculating))
-                    Spacer()
-                    endButton
-                }
-            case .driving:
-                driving
-            case .arrived:
-                arrived
-            case .failed:
-                failed
-            }
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
-                .fill(Color("Panel"))
-                .shadow(color: .black.opacity(0.18), radius: 16, y: -6)
-                .ignoresSafeArea(edges: .bottom)
-        }
-        .overlay(alignment: .top) {
+        VStack(spacing: 12) {
             if session.phase == .driving {
-                HStack {
+                HStack(alignment: .bottom) {
                     speedometer
                     Spacer()
-                    quickReport
                     if !isFollowing { recenterButton }
+                    quickReport
                 }
-                .padding(.horizontal, 14)
-                .offset(y: -112) // clear of the map's legal link
+                .padding(.horizontal, 12)
             }
+            VStack(spacing: 0) {
+                if session.phase == .driving {
+                    TripKerb(fraction: session.progress?.fraction ?? 0)
+                } else if session.phase == .routing {
+                    RunningKerb()
+                }
+                VStack(alignment: .leading, spacing: 14) {
+                    switch session.phase {
+                    case .idle, .routing:
+                        HStack {
+                            Text(t(.navCalculating)).font(.app(.headline, .bold))
+                            Spacer()
+                            endButton
+                        }
+                    case .driving: driving
+                    case .arrived: arrived
+                    case .failed: failed
+                    }
+                }
+                .padding(18)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(Color("Paint"))
+            .background(Color("Panel"))
+            .clipShape(Plate(26))
+            .shadow(color: .black.opacity(0.3), radius: 14, y: 4)
+            .padding(.horizontal, 12)
         }
+        .padding(.bottom, 4)
     }
 
     /// How full is this street? One tap, without reading.
     private var quickReport: some View {
         HStack(spacing: 6) {
-            Text(t(.reportQuick)).font(.subheadline.bold()).padding(.leading, 12)
+            Text(t(.reportQuick)).font(.app(.subheadline, .bold)).padding(.leading, 10)
             ForEach(ParkingLevel.allCases, id: \.self) { level in
                 Button { model.report(.level(level)) } label: {
                     Image(systemName: level.symbol)
                         .font(.headline.weight(.heavy))
                         .foregroundStyle(level.ink)
-                        .frame(width: 46, height: 46)
-                        .background(level.fill, in: Circle())
-                        .contentShape(Circle())
+                        .frame(width: 48, height: 48)
+                        .background(level.fill, in: Plate(12))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 .accessibilityLabel(t(level.nameKey))
                 .accessibilityIdentifier("nav.report.\(level.rawValue)")
             }
         }
-        .padding(5)
-        .background(Color("Panel"), in: Capsule())
-        .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
+        .padding(6)
+        .foregroundStyle(Color("Paint"))
+        .background(Color("Panel"), in: Plate(17))
+        .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
     }
 
     private var speedometer: some View {
         let metresPerSecond = max(0, model.location.current?.speed ?? 0)
-        return VStack(spacing: 0) {
+        return VStack(spacing: -2) {
             Text(verbatim: "\(Int((metresPerSecond * 3.6).rounded()))")
-                .font(.title2.weight(.heavy))
+                .font(.app(.title2, .heavy))
                 .monospacedDigit()
-            Text(t(.navSpeedUnit)).font(.caption2).foregroundStyle(.secondary)
+            Text(t(.navSpeedUnit)).font(.app(.caption2, .bold)).opacity(0.7)
         }
-        .frame(width: 72, height: 72)
-        .background(Color("Panel"), in: Circle())
-        .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
+        .frame(width: 60, height: 60)
+        .foregroundStyle(Color("Paint"))
+        .background(Color("Panel"), in: Plate(17))
+        .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
         .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
     private var driving: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
                 if let progress = session.progress, let time = session.remainingTime {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(t.minutes(time)).font(.largeTitle.weight(.heavy))
-                        Text(t.distance(progress.remaining)).font(.title3.weight(.semibold))
-                    }
-                    Text(t(.navArrival, t.time(Date().addingTimeInterval(time))))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    Text(t.minutes(time)).font(.app(size: 34))
+                        .contentTransition(.numericText(countsDown: true))
+                    Text(t.distance(progress.remaining) + ", " + t(.navArrival, t.time(Date().addingTimeInterval(time))))
+                        .font(.app(.subheadline, .medium))
+                        .opacity(0.75)
                 }
             }
             .monospacedDigit()
@@ -274,56 +229,54 @@ struct NavigationScreen: View {
                 model.voiceEnabled.toggle()
                 if !model.voiceEnabled { session.stopSpeaking() }
             } label: {
-                roundIcon(model.voiceEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill",
-                          Color.primary, Color("PanelFill"))
+                square(model.voiceEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
             }
             .accessibilityLabel(model.voiceEnabled ? t(.navMute) : t(.navUnmute))
-            Button { session.end() } label: { roundIcon("xmark", .white, .red) }
+            Button { session.end() } label: { square("xmark") }
                 .accessibilityLabel(t(.navEnd))
                 .accessibilityIdentifier("nav.end")
         }
-        .buttonStyle(.plain)
-        TripBar(fraction: tripFraction, car: model.carStyle)
+        .buttonStyle(PressStyle())
         if let spot {
-            let colours = SpotColours(spot.level)
             HStack(spacing: 10) {
-                Label(model.status(of: spot), systemImage: spot.symbol)
-                    .font(.subheadline.bold())
-                    .foregroundStyle(colours.ink)
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 32)
-                    .background(colours.fill, in: Capsule())
-                Text(spot.name).font(.headline)
+                SpotBadge(spot: spot)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(spot.name).font(.app(.headline, .bold))
+                    Text(model.status(of: spot)).font(.app(.subheadline)).opacity(0.75)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
+                Button { session.goToNextSpot() } label: {
+                    Text(t(.navTaken))
+                        .font(.app(.subheadline, .bold))
+                        .foregroundStyle(Color("Ink"))
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 48)
+                        .background(Color("Paint"), in: Plate(14))
+                }
+                .buttonStyle(PressStyle())
+                .fixedSize()
+                .accessibilityIdentifier("nav.next")
             }
-            .animation(.easeInOut, value: spot.level)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .accessibilityElement(children: .combine)
+            .animation(Motion.fade, value: spot.level)
         }
-        Button { session.goToNextSpot() } label: {
-            Label(t(.navTaken), systemImage: "arrow.triangle.swap")
-        }
-        .buttonStyle(MainActionStyle(tone: .sun))
-        .accessibilityIdentifier("nav.next")
     }
 
-    private var tripFraction: Double { session.progress?.fraction ?? 0 }
-
-    private func roundIcon(_ symbol: String, _ colour: Color, _ fill: Color) -> some View {
+    private func square(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.title3.bold())
-            .foregroundStyle(colour)
-            .frame(width: 54, height: 54)
-            .background(fill, in: Circle())
-            .contentShape(Circle())
+            .frame(width: 52, height: 52)
+            .background(Color("PanelFill"), in: Plate(15))
     }
 
     @ViewBuilder
     private var arrived: some View {
-        Text(t(.navArrived)).font(.largeTitle.weight(.heavy))
-        if let name = session.spot?.name { Text(name).font(.headline) }
-        Text(t(.navArrivedText)).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(t(.navArrived)).font(.app(size: 38))
+            if let name = session.spot?.name { Text(name).font(.app(.title3, .bold)) }
+            Text(t(.navArrivedText)).opacity(0.75).fixedSize(horizontal: false, vertical: true)
+        }
         Button {
             model.park(in: session.spot)
             session.end()
@@ -337,13 +290,14 @@ struct NavigationScreen: View {
             Spacer()
             endButton
         }
+        .bold()
         .frame(minHeight: 44)
     }
 
     @ViewBuilder
     private var failed: some View {
-        Text(t(.navFailedTitle)).font(.title2.bold())
-        Text(t(.navFailedText)).foregroundStyle(.secondary)
+        Text(t(.navFailedTitle)).font(.app(.title2, .bold))
+        Text(t(.navFailedText)).opacity(0.75)
         Button(t(.commonRetry)) { session.retry() }
             .buttonStyle(MainActionStyle())
         HStack {
@@ -357,20 +311,20 @@ struct NavigationScreen: View {
     }
 
     private var endButton: some View {
-        Button(t(.navEnd), role: .destructive) { session.end() }
+        Button(t(.navEnd)) { session.end() }
             .accessibilityIdentifier("nav.end")
     }
 
     private var recenterButton: some View {
-        Button {
-            isFollowing = true
-            follow()
-        } label: {
+        Button { isFollowing = true } label: {
             Image(systemName: "location.fill")
-                .frame(width: 50, height: 50)
-                .contentShape(Rectangle())
+                .font(.title3.bold())
+                .foregroundStyle(Color("Ink"))
+                .frame(width: 60, height: 60)
+                .background(Color("Paint"), in: Plate(17))
+                .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
         }
-        .floatingSurface()
+        .buttonStyle(PressStyle())
         .accessibilityLabel(t(.navRecenter))
     }
 }

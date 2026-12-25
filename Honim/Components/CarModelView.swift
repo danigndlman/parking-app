@@ -36,17 +36,25 @@ struct CarModelView: UIViewRepresentable {
 final class CarScene {
     let scene = SCNScene()
     let camera = SCNNode()
-    private let car = SCNNode()
-    private let paintMaterial = SCNMaterial()
+    private let car: SCNNode
+    private let paintMaterial: SCNMaterial
     private var angle = 0.0
 
+    /// The car facing the viewer, and the material that carries its colour.
+    static func model() -> (node: SCNNode, paint: SCNMaterial) {
+        let paint = SCNMaterial()
+        paint.lightingModel = .physicallyBased
+        paint.roughness.contents = 0.38
+        paint.metalness.contents = 0.12
+        paint.clearCoat.contents = 1.0
+        paint.clearCoatRoughness.contents = 0.06
+        let car = SCNNode()
+        for part in CarMesh.parts { car.addChildNode(node(for: part, paint: paint)) }
+        return (car, paint)
+    }
+
     init() {
-        paintMaterial.lightingModel = .physicallyBased
-        paintMaterial.roughness.contents = 0.38
-        paintMaterial.metalness.contents = 0.12
-        paintMaterial.clearCoat.contents = 1.0
-        paintMaterial.clearCoatRoughness.contents = 0.06
-        for part in CarMesh.parts { car.addChildNode(node(for: part)) }
+        (car, paintMaterial) = CarScene.model()
         car.addChildNode(shadow())
         scene.rootNode.addChildNode(car)
 
@@ -54,7 +62,7 @@ final class CarScene {
         camera.camera?.fieldOfView = 22
         camera.camera?.zNear = 1
         scene.rootNode.addChildNode(camera)
-        scene.lightingEnvironment.contents = studio()
+        scene.lightingEnvironment.contents = CarScene.studio()
         scene.lightingEnvironment.intensity = 1.1
         addLight(.directional, intensity: 900, from: SCNVector3(-3, 6, 3))
         addLight(.directional, intensity: 300, from: SCNVector3(4, 3, -4))
@@ -84,10 +92,10 @@ final class CarScene {
         SCNTransaction.commit()
     }
 
-    private func node(for part: CarMesh.Part) -> SCNNode {
+    private static func node(for part: CarMesh.Part, paint: SCNMaterial) -> SCNNode {
         let geometry = part.geometry()
         if part.isPaint {
-            geometry.materials = [paintMaterial]
+            geometry.materials = [paint]
         } else {
             let material = SCNMaterial()
             material.lightingModel = part.glows ? .constant : .physicallyBased
@@ -102,7 +110,7 @@ final class CarScene {
     }
 
     /// What the paint reflects: sky above, ground below and soft lamps, wrapped round the car.
-    private func studio() -> UIImage {
+    static func studio() -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         return UIGraphicsImageRenderer(size: CGSize(width: 512, height: 256), format: format).image { context in

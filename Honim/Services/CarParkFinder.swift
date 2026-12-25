@@ -2,11 +2,11 @@ import Foundation
 import MapKit
 import ParkingCore
 
-/// Finds car parks: the city's live list in Tel Aviv, and Apple Maps everywhere.
+/// Finds car parks: the city's live list in Tel Aviv, Apple Maps, and the atlas of Israel.
 /// Never fails: without an answer there are just no car parks to show.
 @MainActor
 final class CarParkFinder {
-    private static let radius = 1_000.0
+    static let radius = 1_000.0
     /// The city does not update its list more often than this.
     private static let refreshAfter: TimeInterval = 90
     /// Two car parks this close are one car park on both lists.
@@ -14,13 +14,22 @@ final class CarParkFinder {
 
     private var city: (list: CityCarParks, at: Date)?
 
-    func carParks(around centre: Coordinate) async -> [ParkingSpot] {
+    /// `known` comes from the atlas, which has the most places but seldom their names.
+    func carParks(around centre: Coordinate, known: [ParkingSpot]) async -> [ParkingSpot] {
         async let apple = fromApple(around: centre)
-        let known = await fromCity(around: centre)
-        let others = await apple.filter { spot in
-            !known.contains { $0.coordinate.distance(to: spot.coordinate) < CarParkFinder.samePlace }
+        var result = await fromCity(around: centre)
+        for spot in await apple where !result.contains(where: { isSamePlace($0, spot) }) { result.append(spot) }
+        var facts = known
+        result = result.map { spot in
+            guard let match = facts.first(where: { isSamePlace($0, spot) })?.facts else { return spot }
+            facts.removeAll { isSamePlace($0, spot) }
+            return spot.with(match)
         }
-        return known + others
+        return result + facts
+    }
+
+    private func isSamePlace(_ a: ParkingSpot, _ b: ParkingSpot) -> Bool {
+        a.coordinate.distance(to: b.coordinate) < CarParkFinder.samePlace
     }
 
     /// The newest levels for car parks that are already on the screen.
@@ -51,7 +60,8 @@ final class CarParkFinder {
             guard let name = item.name else { return nil }
             let place = Coordinate(item.placemark.coordinate)
             let id = "apple|\(name)|\(Int(place.latitude * 10_000))|\(Int(place.longitude * 10_000))"
-            return ParkingSpot(carPark: name, id: id, coordinate: place, address: item.placemark.title)
+            return ParkingSpot(carPark: name, id: id, coordinate: place,
+                               facts: CarParkFacts(address: item.placemark.title))
         }
         .sorted { $0.coordinate.distance(to: centre) < $1.coordinate.distance(to: centre) }
         .prefix(12)
