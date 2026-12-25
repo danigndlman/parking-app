@@ -3,17 +3,23 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      runner: # when GitHub has no free arm64 Macs, "macos-26-intel" has a queue of its own
+        default: macos-26
+      record:
+        type: boolean
+        default: false
 
 permissions:
   contents: write # the pictures are kept on the `pictures` branch
 
-concurrency: # Mac minutes are limited, so a new push replaces the build before it
-  group: build
+concurrency: # a new push replaces the build before it
+  group: build ${{ inputs.runner || 'macos-26' }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -48,7 +54,7 @@ jobs:
             -skip-testing:ParkAndRideUITests/NightTests -skip-testing:ParkAndRideUITests/TourTests
       - name: Record a visit to the app
         # "[no recording]" saves the minutes of the slow recording.
-        if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[no recording]') }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || inputs.record) && !contains(github.event.head_commit.message, '[no recording]') }}
         run: |
           mkdir -p build/pictures
           xcrun simctl privacy "$UDID" grant location com.danigendelman.parkandride
