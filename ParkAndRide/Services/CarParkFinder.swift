@@ -19,7 +19,7 @@ final class CarParkFinder {
     /// `known` comes from the atlas, which has the most places but seldom their names.
     func carParks(around centre: Coordinate, known: [ParkingSpot]) async -> [ParkingSpot] {
         async let apple = fromApple(around: centre)
-        async let chargers = chargers(around: centre)
+        async let charging = chargers(around: centre)
         var result = await fromCity(around: centre)
         for spot in await apple where !result.contains(where: { isSamePlace($0, spot) }) { result.append(spot) }
         var facts = known
@@ -28,9 +28,9 @@ final class CarParkFinder {
             facts.removeAll { isSamePlace($0, spot) }
             return spot.with(match)
         }
-        let chargers = await chargers
+        let points = await charging
         return (result + facts).map { spot in
-            let hasOne = chargers.contains { $0.distance(to: spot.coordinate) < CarParkFinder.chargerReach }
+            let hasOne = points.contains { $0.distance(to: spot.coordinate) < CarParkFinder.chargerReach }
             return hasOne ? spot.with(CarParkFacts(hasCharging: true)) : spot
         }
     }
