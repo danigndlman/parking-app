@@ -139,6 +139,7 @@ struct LogoMark: View {
     private var pin: some View {
         ZStack {
             LogoPart.pin.stroke(.white, style: StrokeStyle(lineWidth: 38 * scale, lineJoin: .round))
+            LogoPart.tail.fill(orange)
             LogoPart.pin.fill(orange)
             Circle().fill(.white)
                 .overlay {
