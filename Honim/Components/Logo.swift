@@ -8,7 +8,7 @@ enum LogoPart {
         "M 312 630 C 370 600 430 582 520 580 L 625 580 C 705 580 760 525 760 447 C 760 370 705 314 625 314 L " +
         "352 314 C 326 314 312 328 312 355 Z")
     static let road = VectorShape(
-        "M 90 1151 C 245 925 480 730 760 612 L 1000 510 L 1053 516 C 900 625 760 735 660 845 C 570 945 520 " +
+        "M 90 1151 C 245 925 480 730 760 612 L 1000 510 L 1030 498 L 1060 504 L 1053 517 C 900 625 760 735 660 845 C 570 945 520 " +
         "1040 483 1151 Z")
     static let tail = VectorShape(
         "M 1026 527 L 1101 471 C 1085 490 1062 509 1026 527 Z")
@@ -24,13 +24,10 @@ enum LogoPart {
         "M 1010 518 C 960 462 852 340 852 256 C 852 199.2 882.3 146.7 931.5 118.3 C 980.7 89.9 1041.3 89.9 " +
         "1090.5 118.3 C 1139.7 146.7 1170 199.2 1170 256 C 1170 340 1063 462 1010 518 Z")
     static let ring = VectorShape(
-        "M 1049 262 C 1050.9 250.5 1047.5 238.7 1039.8 229.9 C 1032.1 221.1 1020.8 216.3 1009.1 216.7 C " +
-        "997.4 217.1 986.5 222.8 979.4 232.1 C 972.4 241.4 969.9 253.4 972.6 264.8 C 975.3 276.2 983 285.7 " +
-        "993.6 290.8 C 1004.1 295.9 1016.4 295.9 1027 291")
-    static let laneA = VectorShape(
-        "M 1040 224 L 1100 190")
-    static let laneB = VectorShape(
-        "M 1026 286 C 1048 310 1056 330 1060 362")
+        "M 1049 268 C 1055.9 245.7 1042.5 222.3 1019.7 217.1 C 997 211.9 974.7 227.2 971.2 250.2 C " +
+        "967.8 273.3 984.7 294.4 1008 296 C 1036 297 1052 322 1056 368")
+    static let lane = VectorShape(
+        "M 1034 226 C 1056 222 1080 205 1114 180")
     static let dashes = [
         VectorShape("M 271 1149 L 311 1079 C 330 1078 342 1080 353 1086 L 325 1149 Z"),
         VectorShape("M 358 1017 C 380 985 403 957 430 929 L 459 938 C 436 965 415 994 395 1026 C 382 1026 370 1023 358 1017 Z"),
@@ -147,9 +144,8 @@ struct LogoMark: View {
                 .overlay {
                     // The small map inside the pin, drawn on the board and cut to the circle.
                     ZStack {
-                        LogoPart.ring.stroke(lineWidth: 25 * scale)
-                        LogoPart.laneA.stroke(lineWidth: 17 * scale)
-                        LogoPart.laneB.stroke(lineWidth: 21 * scale)
+                        LogoPart.ring.stroke(lineWidth: 24 * scale)
+                        LogoPart.lane.stroke(lineWidth: 24 * scale)
                     }
                     .foregroundStyle(Color(red: 0.04, green: 0.33, blue: 0.72))
                     .frame(width: width, height: width * 1230 / 1260)

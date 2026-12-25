@@ -45,12 +45,12 @@ def main(which, path):
     def hit(name, at, gain, pan=0): put(fx[name], at - np.argmax(np.abs(fx[name]).max(1)) / R, gain, pan)
     for i in range(11): hit('click' if i % 2 == 0 else 'click-off', .25 + i * .36, .11, -.25)  # the indicator, while circling
     for at in (2, 4): hit('swoosh', at, .2)
-    for i in range(9): hit('plop' if i % 2 else 'mouth-pop', 4.2 + i * .14, .13, .5 if i % 2 else -.5)  # the red pins land
-    hit('thump', 6, .4); hit('triangle', 6.35, .2, .2)
-    for i, at in enumerate((9.5, 13, 16, 19, 22, 25)): hit('swoosh' if i % 2 else 'woosh', at, .26); hit('swipe', at + .05, .05)
-    hit('thump', 10.7, .25); hit('thump', 26.2, .22); hit('triangle', 26.25, .14, .2)
-    for i in range(3): hit('plop', 13.85 + i * .5, .16, .4 if i % 2 else -.4)
-    hit('plop', 16.6, .16, -.4)
+    road = fx['traffic'][round(15.8 * R):round(25.3 * R)].copy()  # a real street, with a car going by in the first seconds
+    k = np.arange(len(road)) / R; road *= (np.clip(k / .4, 0, 1) * np.interp(k, (0, 6, 6.6, 8.5, 9.5), (1, 1, .35, .25, 0)))[:, None]
+    put(road, 0, .5)
+    hit('thump', 6, .35); hit('triangle', 6.35, .16, .2)
+    for i, at in enumerate((9.5, 13, 17, 21, 25)): hit('swoosh' if i % 2 else 'woosh', at, .15)
+    hit('thump', 26, .2)
 
     raw = subprocess.run(['ffmpeg', '-v', 'info', '-f', 'f64le', '-ar', str(R), '-ac', '2', '-i', '-', '-af', 'ebur128', '-f', 'null', '-'], input=out.tobytes(), capture_output=True).stderr.decode()
     gain = -14 - float(raw.rsplit('I:', 1)[1].split()[0])
