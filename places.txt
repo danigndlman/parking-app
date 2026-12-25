@@ -1,0 +1,7 @@
+[out:json][timeout:170];
+area["ISO3166-1"="IL"][admin_level=2]->.il;
+(
+  node(area.il)[place~"^(city|town|village|suburb|neighbourhood|hamlet)$"];
+  way(area.il)[highway~"^(residential|primary|secondary|tertiary|unclassified|living_street|pedestrian|trunk)$"][name];
+);
+out tags center;

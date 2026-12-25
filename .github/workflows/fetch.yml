@@ -12,11 +12,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           mkdir out && cd out
-          for i in 1 2 3; do
-            curl -sS --fail --compressed -A "honim-build" https://overpass-api.de/api/interpreter --data-urlencode "data@../query.txt" -o raw.json && break
-            sleep 30
+          for pair in query:raw carparks:carparks places:places; do
+            for i in 1 2 3; do
+              curl -sS --fail --compressed -A "honim-build" https://overpass-api.de/api/interpreter --data-urlencode "data@../${pair%%:*}.txt" -o "${pair##*:}.json" && break
+              sleep 30
+            done
           done
-          ls -lh; gzip raw.json
+          ls -lh; gzip *.json
           git init -q -b street-data-out && git add .
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Street parking from OpenStreetMap"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" street-data-out
