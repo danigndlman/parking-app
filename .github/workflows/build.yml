@@ -4,14 +4,13 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      runner: # when GitHub has no free arm64 Macs, "macos-26-intel" has a queue of its own
+      runner: # when GitHub has no free arm64 Macs, "macos-26-intel" has a queue of its own, but is slower
         default: macos-26
-      record:
-        type: boolean
-        default: false
+      parts: # ["tour"] makes the slow recording of a visit to the app
+        default: '["start", "drive", "places", "outside", "night"]'
 
 permissions:
-  contents: write # the pictures are kept on the `pictures` branch
+  contents: write # the pictures are kept on branches of their own
 
 concurrency: # a new push replaces the build before it
   group: build ${{ inputs.runner || 'macos-26' }}
@@ -19,11 +18,17 @@ concurrency: # a new push replaces the build before it
 
 jobs:
   build:
+    strategy: # each part on a Mac of its own, because the screens take long
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parts || '["start", "drive", "places", "outside", "night"]') }}
+    name: ${{ matrix.part }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 45
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
       - name: Test the parking and route logic
+        if: matrix.part == 'start'
         run: swift test --package-path Packages/ParkingCore
       - name: Create the Xcode project
         # Not from Homebrew, which compiles it for many minutes on Intel Macs.
@@ -31,10 +36,6 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           "$RUNNER_TEMP/xcodegen/bin/xcodegen"
-      - name: Build
-        run: |
-          xcodebuild build-for-testing -project ParkAndRide.xcodeproj -scheme ParkAndRide \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO -quiet
       - name: Pick a simulator in central Tel Aviv
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -43,25 +44,34 @@ jobs:
           phones = [d for r, ds in sorted(devices.items()) if 'iOS' in r for d in ds if 'Pro Max' in d['name']]
           print(phones[-1]['udid'])")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID"
+          xcrun simctl boot "$UDID" # it goes on starting during the build
+      - name: Build
+        run: |
+          xcodebuild build-for-testing -project ParkAndRide.xcodeproj -scheme ParkAndRide \
+            -destination "id=$UDID" -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO -quiet
+      - name: Install the app
+        run: |
           xcrun simctl bootstatus "$UDID"
           xcrun simctl location "$UDID" set 32.0704,34.7737
-      - name: Install the app
-        run: xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/ParkAndRide.app
-      - name: Run on the simulator
-        # "[recording only]" in the commit message saves Mac minutes.
-        if: ${{ !contains(github.event.head_commit.message, '[recording only]') }}
-        run: |
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/ParkAndRide.app
           xcrun simctl privacy "$UDID" grant location com.danigendelman.parkandride
-          xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
-            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/day.xcresult \
-            -skip-testing:ParkAndRideUITests/NightTests -skip-testing:ParkAndRideUITests/TourTests
-      - name: Record a visit to the app
-        # "[no recording]" saves the minutes of the slow recording.
-        if: ${{ !cancelled() && (github.event_name == 'push' || inputs.record) && !contains(github.event.head_commit.message, '[no recording]') }}
-        run: |
           mkdir -p build/pictures
-          xcrun simctl privacy "$UDID" grant location com.danigendelman.parkandride
+      - name: Run on the simulator
+        if: matrix.part != 'tour'
+        run: |
+          case ${{ matrix.part }} in
+            start) TESTS="testMainFlowInHebrew testMainFlowInEnglish testAReportedSpaceComesFirst testChangesSettingsAndCar testDetails" ;;
+            drive) TESTS="testCarFollowsTheRoad testChoosesAWay testFindsParkingNearSimulatedLocation" ;;
+            places) TESTS="testCarParksAndStreets testFindsParkingInOtherCities" ;;
+            outside) TESTS="testDriveOutsideTheApp testShowsWhatSharedReportsBring" ;;
+          esac
+          ONLY="-only-testing:ParkAndRideUITests/NightTests"
+          if [ -n "$TESTS" ]; then ONLY=$(for t in $TESTS; do echo "-only-testing:ParkAndRideUITests/ParkAndRideUITests/$t"; done); fi
+          xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
+            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult $ONLY
+      - name: Record a visit to the app
+        if: matrix.part == 'tour'
+        run: |
           xcrun simctl io "$UDID" recordVideo --force build/tour.mp4 &
           RECORDER=$!
           xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
@@ -71,25 +81,12 @@ jobs:
           split -b 45m build/tour.mp4 build/pictures/tour.mp4. # GitHub refuses files over 100 MB; join with cat
           ls -lh build/*.mp4 build/pictures
           exit ${RESULT:-0}
-      - name: Run at night
-        if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[recording only]') }}
-        run: |
-          xcrun simctl location "$UDID" set 32.0704,34.7737
-          xcrun simctl privacy "$UDID" grant location com.danigendelman.parkandride
-          xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
-            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/night.xcresult \
-            -only-testing:ParkAndRideUITests/NightTests
-      - name: Save the pictures
-        if: always()
-        run: |
-          for part in day night; do
-            xcrun xcresulttool export attachments --path build/$part.xcresult --output-path build/pictures/$part || true
-          done
       - name: Keep the pictures on their own branch
         if: always()
         run: |
+          xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures || true
           cd build/pictures
-          git init -q -b pictures
+          git init -q -b "pictures-${{ matrix.part }}"
           git add .
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pictures
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "pictures-${{ matrix.part }}"
