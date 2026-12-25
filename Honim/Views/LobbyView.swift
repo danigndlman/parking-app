@@ -72,6 +72,7 @@ struct LobbyView: View {
             // Reports get older, and car parks fill up, while the app is open.
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(20))
+                if let centre = model.centre { await model.reports.refresh(around: centre) }
                 model.tick()
                 await model.refreshCarParks()
             }

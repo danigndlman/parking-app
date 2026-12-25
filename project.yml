@@ -45,6 +45,7 @@ targets:
         NSLocationWhenInUseUsageDescription: Your location is used to find parking near you, navigate to it, place your reports on the map and save where you parked.
         LSApplicationCategoryType: public.app-category.navigation
         ITSAppUsesNonExemptEncryption: false
+        ReportContainer: "" # the iCloud container for shared reports; empty means off, see docs/SHARING.md
   HonimUITests:
     type: bundle.ui-testing
     platform: iOS

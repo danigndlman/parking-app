@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import ParkingCore
 
-/// Drivers' reports about parking on the street. For now they stay on this phone; sharing them
-/// between phones needs a shared database, which will be connected here.
+/// Drivers' reports about parking on the street: this phone's own, and those of other drivers
+/// when `ReportSharing` is on.
 @Observable
 @MainActor
 final class ReportStore {
@@ -19,10 +19,27 @@ final class ReportStore {
     func add(_ report: ParkingReport) {
         board.add(report)
         save()
+        guard ReportSharing.isOn, report.isMine else { return }
+        Task {
+            guard await ReportSharing.shared.send(report) else { return }
+            try? await Task.sleep(for: .seconds(ParkingReport.lifetime))
+            await ReportSharing.shared.delete(report.id)
+        }
     }
 
     func remove(_ id: String) {
         board.remove(id)
+        save()
+    }
+
+    /// Brings in what other drivers report around here.
+    func refresh(around place: Coordinate) async {
+        guard ReportSharing.isOn else { return }
+        let known = Set(board.reports.map(\.id))
+        let new = await ReportSharing.shared.reports(around: place).filter { !known.contains($0.id) }
+        guard !new.isEmpty else { return }
+        // The oldest first, so that the newest one wins on the same space.
+        for report in new.sorted(by: { $0.reportedAt < $1.reportedAt }) { board.add(report) }
         save()
     }
 

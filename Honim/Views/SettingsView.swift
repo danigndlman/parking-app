@@ -28,6 +28,7 @@ struct SettingsView: View {
                     NavigationLink {
                         SheetPage(title: t(.settingsPrivacy), isInside: true) {
                             Text(t(.privacyText)).lineSpacing(4)
+                            Text(t(ReportSharing.isOn ? .privacyReportsShared : .privacyReports)).lineSpacing(4)
                         }
                     } label: { ActionRow(t(.settingsPrivacy), "hand.raised.fill") }
                     .buttonStyle(PressStyle())

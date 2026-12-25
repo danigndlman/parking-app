@@ -6,7 +6,7 @@ iPhone app that finds parking on the street and in car parks, and shows how full
 - Native SwiftUI, iOS 17 and later, iPhone only, portrait. SF Symbols, and Rubik for all text (`Font.app`), the letters of the logo. The code, the bundle id and the repository keep the working name Honim.
 - No accounts, no analytics, no third-party packages. Maps and routes come from MapKit.
 - A level (`ParkingLevel`) always comes from a source: the city's live list, or a driver's report. The screen names the source and its age. Without one the place is blue, "no reports yet". Never guess a level, and never show prices.
-- Reports stay on the phone until a shared database is chosen. The texts say this (`report.note`, `privacy.text`); change them together with `ReportStore`.
+- Reports stay on the phone until `ReportContainer` in `project.yml` names an iCloud container (docs/SHARING.md). The texts about reports follow `ReportSharing.isOn`.
 - The word "free" must not appear in the store name, subtitle or screenshots.
 
 ## Street data

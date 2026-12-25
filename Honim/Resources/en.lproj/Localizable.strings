@@ -150,7 +150,7 @@
 "nav.then" = "Then: %@";
 "nav.speedUnit" = "km/h";
 "car.timeLeft" = "Until your reminder";
-"privacy.text" = "Park & Ride does not collect information about you.\n\nYour location is used only while the app is open, to find parking and navigate to it. To do this, the app sends requests to Apple's map service, under Apple's privacy policy. In Tel Aviv the app also downloads the city's full list of municipal car parks, without sending your location.\n\nYour parking spot, note, reports and settings are stored only on your iPhone. Deleting the saved parking or the app deletes them.\n\nThe app has no accounts, ads or tracking. Opening a place in another app, such as Waze, passes on only the location of the space.";
+"privacy.text" = "Park & Ride does not collect information about you.\n\nYour location is used only while the app is open, to find parking and navigate to it. To do this, the app sends requests to Apple's map service, under Apple's privacy policy. In Tel Aviv the app also downloads the city's full list of municipal car parks, without sending your location.\n\nYour parking spot, note and settings are stored only on your iPhone. Deleting the saved parking or the app deletes them.\n\nThe app has no accounts, ads or tracking. Opening a place in another app, such as Waze, passes on only the location of the space.";
 "app.name" = "Park & Ride";
 "carPark.onStreet" = "Car park on %@";
 "carPark.unnamed" = "Car park";
@@ -163,3 +163,6 @@
 "unit.minutesShort" = "min";
 "fact.drive" = "%@ drive";
 "fact.walk" = "%@ walk";
+"report.note.shared" = "Other drivers will see this report without your name. It is deleted after 10 minutes.";
+"privacy.reports" = "Your parking reports are kept only on your iPhone for now, and are deleted after 10 minutes.";
+"privacy.reports.shared" = "When you report parking, the street, the place and the time are stored in a shared iCloud database and shown to other drivers, without your name. A report is shown for 10 minutes and then deleted.";

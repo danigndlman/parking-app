@@ -28,7 +28,7 @@ struct ReportView: View {
             }
             .buttonStyle(PressStyle())
             .accessibilityIdentifier("report.leaving")
-            Text(t(.reportNote)).font(.app(.footnote)).opacity(0.7)
+            Text(t(ReportSharing.isOn ? .reportNoteShared : .reportNote)).font(.app(.footnote)).opacity(0.7)
         }
         .presentationDetents([.height(530), .large])
         .task {
