@@ -148,6 +148,28 @@ final class HonimUITests: XCTestCase {
         picture("12-took-it-he", app)
     }
 
+    /// What waits for shared reports, switched on for the pictures only.
+    func testShowsWhatSharedReportsBring() {
+        let points = TelAvivDrive.points
+        move(to: points[0], speed: 0)
+        let app = launchLobby(with: ["-demoDestination", "כיכר דיזנגוף,32.0779,34.7742", "-demoReports", "YES",
+                                     "-demoCommunity", "YES"])
+        app.buttons["home.settings"].tap()
+        XCTAssertTrue(app.buttons["settings.score"].waitForExistence(timeout: 10))
+        app.buttons["settings.score"].tap()
+        sleep(2)
+        picture("15-score-he", app)
+        app.terminate()
+        let again = launchLobby(with: ["-demoDestination", "כיכר דיזנגוף,32.0779,34.7742", "-demoReports", "YES",
+                                       "-demoCommunity", "YES"])
+        sleep(4)
+        picture("15-near-destination-he", again)
+        again.buttons["home.navigate"].tap()
+        XCTAssertTrue(again.buttons["nav.end"].waitForExistence(timeout: 30))
+        _ = again.buttons["nav.news"].waitForExistence(timeout: 60)
+        picture("15-news-he", again)
+    }
+
     /// The Dynamic Island during a drive, and the widget next to the other apps. Pictures only,
     /// because these screens belong to iOS and change with every version.
     func testDriveOutsideTheApp() {

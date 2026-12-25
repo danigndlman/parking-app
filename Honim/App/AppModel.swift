@@ -81,6 +81,7 @@ final class AppModel {
     }
     let places = PlacesStore()
     let reports = ReportStore()
+    let score = DriverScoreStore()
 
     private static let reportRadius = 1_000.0
     private static let kerbRadius = 500.0
@@ -179,7 +180,46 @@ final class AppModel {
         return ranked.first { $0.id == selectedID } ?? ranked.first
     }
 
-    func tick() { updateSpots() }
+    func tick() {
+        updateSpots()
+        lookForNews()
+    }
+
+    // MARK: - A place that opens up on the way
+
+    /// A place near the destination that got room during the drive.
+    private(set) var news: ParkingSpot?
+    @ObservationIgnored private var freed: FreedPlaces?
+
+    private func lookForNews() {
+        // Without shared reports there is nothing new to hear on the way.
+        guard ReportSharing.isOn || Community.isDemo, case .destination(_, let goal) = area,
+              navigation.phase == .driving, let target = navigation.spot.map(latest) else {
+            freed = nil
+            news = nil
+            return
+        }
+        if let current = news.map(latest), !current.hasRoom || isTaken(current) || current.id == target.id { news = nil }
+        var places = freed ?? FreedPlaces()
+        var found = places.update(with: spots, around: goal, target: target, taken: taken, at: now)
+        #if DEBUG
+        if Community.isDemo, freed != nil, news == nil { found = spots.first { $0.hasRoom && $0.id != target.id } }
+        #endif
+        freed = places
+        guard let found else { return }
+        news = found
+        navigation.say(localizer(.newsSpeak, found.name))
+    }
+
+    func takeNews() {
+        guard let spot = news else { return }
+        news = nil
+        freed = nil
+        selectedID = spot.id
+        navigation.start(to: spot)
+    }
+
+    func declineNews() { news = nil }
 
     /// Asks the city again how full its car parks are.
     func refreshCarParks() async {
@@ -339,10 +379,12 @@ final class AppModel {
         }
         if kind == .leaving { car.clear() }
         Task {
-            reports.add(ParkingReport(kind: kind, coordinate: place,
-                                      street: await streetName(at: place) ?? localizer(.reportUnnamed)))
+            let report = ParkingReport(kind: kind, coordinate: place,
+                                       street: await streetName(at: place) ?? localizer(.reportUnnamed))
+            reports.add(report)
             tick()
-            notice = localizer(.reportThanks)
+            let earned = DriverScoreStore.isOn ? score.count(report) : 0
+            notice = earned > 0 ? localizer(.reportThanksPoints, earned) : localizer(.reportThanks)
         }
     }
 

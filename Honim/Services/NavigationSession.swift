@@ -223,6 +223,9 @@ final class NavigationSession {
 
     func stopSpeaking() { voice.stop() }
 
+    /// For news that is not about the route.
+    func say(_ text: String) { speak(text) }
+
     /// Called for every new location while navigating.
     func locationChanged() {
         guard let current = location.current, let spot else { return }

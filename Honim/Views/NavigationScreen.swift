@@ -44,6 +44,7 @@ struct NavigationScreen: View {
             .overlay(alignment: .bottom) { panel }
             .animation(Motion.fade, value: session.phase)
             .animation(Motion.land, value: session.fasterWay?.minutesSaved)
+            .animation(Motion.land, value: model.news?.id)
             .sensoryFeedback(.success, trigger: session.phase) { _, phase in phase == .arrived }
             .onChange(of: session.spot) { isFollowing = true }
             .alert(t(.navNoMore), isPresented: $session.ranOutOfSpots) {
@@ -137,7 +138,16 @@ struct NavigationScreen: View {
 
     private var panel: some View {
         VStack(spacing: 12) {
-            if session.phase == .driving, let way = session.fasterWay { offer(way) }
+            if session.phase == .driving {
+                // One offer at a time. A free place matters more than a few minutes.
+                if let news = model.news {
+                    offer("parkingsign", t(.newsTitle), t(.newsText, news.name), t(.newsTake), id: "nav.news",
+                          tint: SpotColours(news.level, isTaken: false).fill, take: model.takeNews, decline: model.declineNews)
+                } else if let way = session.fasterWay {
+                    offer("arrow.triangle.branch", t(.navFaster), t(.navFasterText, way.minutesSaved), t(.navFasterTake),
+                          id: "nav.faster", tint: Color("CurbBlue"), take: session.takeFasterWay, decline: session.declineFasterWay)
+                }
+            }
             if session.phase == .driving {
                 HStack(alignment: .bottom) {
                     speedometer
@@ -178,30 +188,31 @@ struct NavigationScreen: View {
         .padding(.bottom, 4)
     }
 
-    /// Another way, drawn on the map too. It leaves by itself.
-    private func offer(_ way: NavigationSession.FasterWay) -> some View {
+    /// Another way or another place, taken with one tap. It leaves by itself.
+    private func offer(_ symbol: String, _ title: String, _ text: String, _ button: String, id: String, tint: Color,
+                       take: @escaping () -> Void, decline: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Image(systemName: "arrow.triangle.branch").font(.title2.weight(.heavy)).accessibilityHidden(true)
+                Image(systemName: symbol).font(.title2.weight(.heavy)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(t(.navFaster)).font(.app(.title3, .heavy))
-                    Text(t(.navFasterText, way.minutesSaved)).font(.app(.subheadline, .medium)).opacity(0.85)
+                    Text(title).font(.app(.title3, .heavy))
+                    Text(text).font(.app(.subheadline, .medium)).opacity(0.85)
                 }
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
-                Button { session.declineFasterWay() } label: { square("xmark") }
+                Button(action: decline) { square("xmark") }
                     .buttonStyle(PressStyle())
                     .accessibilityLabel(t(.commonClose))
             }
-            Button(t(.navFasterTake)) { session.takeFasterWay() }
+            Button(button, action: take)
                 .buttonStyle(MainActionStyle())
-                .accessibilityIdentifier("nav.faster")
+                .accessibilityIdentifier(id)
         }
         .padding(14)
         .foregroundStyle(Color("Paint"))
         .background(Color("Panel"), in: Plate(22))
-        .overlay { Plate(22).strokeBorder(Color("CurbBlue"), lineWidth: 3) }
+        .overlay { Plate(22).strokeBorder(tint, lineWidth: 3) }
         .shadow(color: .black.opacity(0.3), radius: 14, y: 4)
         .padding(.horizontal, 12)
         .transition(.move(edge: .bottom).combined(with: .opacity))

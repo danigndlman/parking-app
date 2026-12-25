@@ -25,6 +25,17 @@ iPhone app that finds parking on the street and in car parks, and shows how full
 - `Honim/Services`: location, search, routes, voice, reminders. `Honim/Views`: one file per screen.
 - `project.yml` defines the Xcode project. Run `xcodegen`; never edit or commit `Honim.xcodeproj`.
 
+- `Shared/`: used by the app and by `Widgets/` (the home screen widget and the drive on the lock screen). The two share data through the app group in `WidgetSnapshot`.
+- `Honim/Intents`: Siri and the Shortcuts app. They use `AppModel.shared`.
+- The repository is public or about to be: no keys, no personal details, no raw stock footage.
+
+## Beyond the main screens
+- Several ways: Apple gives times with *expected* traffic, never live jams, and only for its best way. `RouteChoice` finds a point that only one way passes, and `RouteService.trafficTimes` asks for both legs. The texts say "expected traffic"; keep that.
+- `CarMonitor` learns the car's Bluetooth name while driving, and saves the place when it disconnects. iOS allows this only while the app runs, so outside a drive the person sets up an automation in Shortcuts with `SaveCarIntent`.
+- `ParkingNeed` (disabled, charging, covered) appears as a filter only where some car park is known to have it. Chargers come from Apple Maps and OpenStreetMap; the ministry's site refuses automatic downloads.
+- Off until reports are shared: `FreedPlaces` (news on the way) and `DriverScore` (points). Off until Apple approves: `CarPlayScene` (docs/CARPLAY.md). Rule only: `ParkingForecast` (docs/FORECAST.md).
+- Launch arguments for tests, debug builds only: `-demoDestination "name,latitude,longitude"`, `-demoFasterWay YES`, `-demoCommunity YES`.
+
 ## Navigation between screens
 - A short opening, then the lobby (`LobbyView` with `LobbyTop` and `LobbyCards`), which is the only root. Search, list, details, my car, garage and settings are sheets. Driving is a full-screen cover.
 - Start driving only after a sheet has closed (`onDismiss`); iOS drops a cover presented over a closing sheet.

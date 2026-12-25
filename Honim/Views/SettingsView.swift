@@ -12,6 +12,13 @@ struct SettingsView: View {
                 NavigationLink { GarageView(isInside: true) } label: { car(t) }
                     .buttonStyle(PressStyle())
                     .accessibilityIdentifier("settings.garage")
+                if DriverScoreStore.isOn {
+                    Rows {
+                        NavigationLink { ScoreView() } label: { ActionRow(t(.scoreTitle), "crown.fill") }
+                            .buttonStyle(PressStyle())
+                            .accessibilityIdentifier("settings.score")
+                    }
+                }
                 Rows {
                     Toggle(t(.settingsVoice), isOn: $model.voiceEnabled)
                     Toggle(t(.settingsTraffic), isOn: $model.showsTraffic)
