@@ -68,7 +68,8 @@ jobs:
           ONLY="-only-testing:ParkAndRideUITests/NightTests"
           if [ -n "$TESTS" ]; then ONLY=$(for t in $TESTS; do echo "-only-testing:ParkAndRideUITests/ParkAndRideUITests/$t"; done); fi
           xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
-            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult $ONLY
+            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult $ONLY || {
+              xcrun xcresulttool get test-results summary --path build/result.xcresult | grep -E 'failureText|testName'; exit 1; }
       - name: Record a visit to the app
         if: matrix.part == 'tour'
         run: |
@@ -89,4 +90,8 @@ jobs:
           git init -q -b "pictures-${{ matrix.part }}"
           git add .
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "pictures-${{ matrix.part }}"
+          for wait in 5 20 60 0; do
+            git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "pictures-${{ matrix.part }}" && exit 0
+            sleep $wait
+          done
+          exit 1

@@ -135,7 +135,7 @@
 "score.title" = "My points";
 "score.points" = "points";
 "score.reports" = "Reports: %d";
-"score.next" = "%d more reports for the badge \"%@\"";
+"score.next" = "Reports to go: %d, for the badge \"%@\"";
 "score.note" = "You earn points for every report that helps other drivers, and twice as many for leaving a space. A second report on the same street within 10 minutes does not count. Points stay on your iPhone only.";
 "badge.first" = "On the road";
 "badge.regular" = "Knows the neighbourhood";

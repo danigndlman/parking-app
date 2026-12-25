@@ -84,6 +84,6 @@ struct MapShot: Equatable {
         let width = corner.distance(to: Coordinate(latitude: south, longitude: east))
         let length = corner.distance(to: Coordinate(latitude: north, longitude: west))
         return MapShot(middle: Coordinate(latitude: (south + north) / 2, longitude: (west + east) / 2),
-                       distance: max(minimum, width * 6.4, length * 3.8))
+                       distance: max(minimum, width * 6.4, length * 4.6))
     }
 }

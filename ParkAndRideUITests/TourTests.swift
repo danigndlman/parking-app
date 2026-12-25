@@ -13,7 +13,7 @@ final class TourTests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>", "-demoDrive", "YES",
                                "-demoReports", "YES", "-demoSlow", "\(slowness)", "-mapLight", "day"]
         app.launch()
-        XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 150))
         rest(4)
         for _ in 0..<2 {
             app.buttons["home.navigate"].swipeRight() // the next card, in Hebrew

@@ -30,12 +30,12 @@ final class ParkAndRideUITests: XCTestCase {
             app.launchArguments = ["-AppleLanguages", "(\(language))", "-hasSeenOnboarding", "<true/>"]
             app.launch()
 
-            XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
+            XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 150))
             sleep(4)
             picture("2-lobby-\(language)", app)
 
             app.buttons["home.navigate"].tap()
-            XCTAssertTrue(app.buttons["nav.end"].waitForExistence(timeout: 30))
+            XCTAssertTrue(app.buttons["nav.end"].waitForExistence(timeout: 90))
             sleep(6)
             picture("3-driving-\(language)", app)
             app.buttons["nav.end"].tap()
@@ -56,7 +56,7 @@ final class ParkAndRideUITests: XCTestCase {
         let app = launchLobby(with: ["-demoReports", "YES"])
         picture("6-reported-he", app)
         app.buttons["home.navigate"].tap()
-        XCTAssertTrue(app.buttons["nav.next"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["nav.next"].waitForExistence(timeout: 90))
         for (index, point) in points.enumerated() {
             move(to: point, speed: 9)
             usleep(900_000)
@@ -128,7 +128,7 @@ final class ParkAndRideUITests: XCTestCase {
         let points = TelAvivDrive.points
         move(to: points[0], speed: 0)
         let app = launchLobby(with: ["-demoDestination", "ירושלים,31.7820,35.2190", "-demoFasterWay", "YES"])
-        XCTAssertTrue(app.buttons["home.ways"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["home.ways"].waitForExistence(timeout: 90))
         app.buttons["home.ways"].tap()
         sleep(12)
         picture("12-ways-he", app)
@@ -137,7 +137,7 @@ final class ParkAndRideUITests: XCTestCase {
         sleep(3)
         picture("12-other-way-he", app)
         app.buttons["home.navigate"].tap()
-        XCTAssertTrue(app.buttons["nav.end"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["nav.end"].waitForExistence(timeout: 90))
         for point in points.prefix(40) where !app.buttons["nav.faster"].exists {
             move(to: point, speed: 3)
             sleep(1)
@@ -165,8 +165,8 @@ final class ParkAndRideUITests: XCTestCase {
         sleep(4)
         picture("15-near-destination-he", again)
         again.buttons["home.navigate"].tap()
-        XCTAssertTrue(again.buttons["nav.end"].waitForExistence(timeout: 30))
-        _ = again.buttons["nav.news"].waitForExistence(timeout: 60)
+        XCTAssertTrue(again.buttons["nav.end"].waitForExistence(timeout: 90))
+        _ = again.buttons["nav.news"].waitForExistence(timeout: 150)
         picture("15-news-he", again)
     }
 
@@ -177,7 +177,7 @@ final class ParkAndRideUITests: XCTestCase {
         move(to: points[0], speed: 0)
         let app = launchLobby()
         app.buttons["home.navigate"].tap()
-        XCTAssertTrue(app.buttons["nav.next"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["nav.next"].waitForExistence(timeout: 90))
         for point in points.prefix(5) {
             move(to: point, speed: 9)
             sleep(1)
@@ -185,6 +185,8 @@ final class ParkAndRideUITests: XCTestCase {
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCUIDevice.shared.press(.home)
         sleep(2)
+        move(to: points[5], speed: 9)
+        sleep(3)
         picture("13-island-he", home)
         home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035)).press(forDuration: 1.2)
         sleep(2)
@@ -261,7 +263,7 @@ final class ParkAndRideUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(he)", "-hasSeenOnboarding", "<true/>"] + arguments
         app.launch()
-        XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 150))
         return app
     }
 

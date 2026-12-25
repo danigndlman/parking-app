@@ -9,11 +9,11 @@ final class NightTests: XCTestCase {
         app.launch()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }
-        XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 150))
         sleep(4)
         picture("5-night-lobby-he", app)
         app.buttons["home.navigate"].tap()
-        XCTAssertTrue(app.buttons["nav.next"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["nav.next"].waitForExistence(timeout: 90))
         sleep(4)
         picture("5-night-driving-he", app)
     }

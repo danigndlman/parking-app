@@ -28,7 +28,7 @@ struct LobbyView: View {
     var body: some View {
         @Bindable var model = model
         ZStack {
-            RoadMap(contents: contents, shot: shot, insets: EdgeInsets(top: 130, leading: 0, bottom: 336, trailing: 0),
+            RoadMap(contents: contents, shot: shot, insets: EdgeInsets(top: 185, leading: 0, bottom: 336, trailing: 0),
                     select: { id in withAnimation(Motion.move) { model.selectedID = id } },
                     chooseWay: { preview?.choose($0) },
                     moved: { centre, byHand in if byHand { visibleCentre = centre } })
