@@ -1,5 +1,7 @@
 # App Store review check, 24 December 2026
 
+> Out of date: on 25 December the app changed from car parks to street parking with drivers' reports. Run the check again before submitting, and rewrite the notes for the reviewer.
+
 Done with the `apple-appstore-reviewer` skill, from the source code. The app itself has not been built or run, so every item about behaviour is unverified.
 
 ## Summary

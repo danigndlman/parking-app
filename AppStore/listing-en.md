@@ -1,20 +1,21 @@
 # Store listing in English
 
-**Name (30 characters max):** Honim: Nearest Car Park
+**Name (30 characters max):** Honim: Street Parking
 
-**Subtitle (30 characters max):** Full? Drive to the next one
+**Subtitle (30 characters max):** Taken? Drive to the next one
 
 **Category:** Navigation. Secondary: Travel.
 
-**Keywords (100 characters max):** parking,garage,lot,navigation,car,finder,map,israel,tel aviv,jerusalem,haifa,reminder,park
+**Keywords (100 characters max):** kerb,curb,space,spot,report,drivers,navigation,car,finder,map,israel,tel aviv,reminder,park
 
 **Description:**
 
-Honim finds the car park nearest to you, or to your destination, and takes you there.
+Honim helps you find street parking near you, or near your destination, and takes you there.
 
-Arrived and it is full? One tap, and you are on your way to the next one.
+Arrived and the space is taken? One tap, and you are on your way to the next one.
 
-• Car parks around you on a map, by distance or drive time
+• Report a space with one tap: "I am leaving a space" or "I saw an open space"
+• Streets where parking is allowed, marked on the map (mostly in Tel Aviv)
 • Parking near any address or place you are going to
 • Navigation with spoken directions
 • Open in Waze, Apple Maps or Google Maps if you prefer
@@ -23,4 +24,4 @@ Arrived and it is full? One tap, and you are on your way to the next one.
 
 No sign-up, no ads, no tracking.
 
-Good to know: Honim does not show available spaces, prices or opening hours. Check the sign at the entrance. Navigation runs while the app is open on the screen.
+Good to know: a reported space can be taken before you arrive, and street information can be out of date. The street sign decides if and when you may park. Navigation runs while the app is open on the screen.
