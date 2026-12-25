@@ -21,8 +21,14 @@ struct SpotDetailView: View {
                 }
                 Section {
                     LabeledContent(t(.spotStatus), value: model.status(of: spot))
+                    if let source = model.source(of: spot) {
+                        LabeledContent(t(.spotSource), value: source)
+                    }
                     if case .allowed(_, let zone?) = spot.kind {
                         LabeledContent(t(.spotZone), value: zone)
+                    }
+                    if case .carPark(let address?) = spot.kind, !address.isEmpty {
+                        LabeledContent(t(.spotAddress), value: address)
                     }
                     if let distance = model.distance(to: spot) {
                         LabeledContent(t(.spotDistance), value: t.distance(distance))

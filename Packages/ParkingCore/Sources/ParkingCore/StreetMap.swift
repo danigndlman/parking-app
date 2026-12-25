@@ -93,6 +93,15 @@ public struct StreetMap: Sendable {
             }
     }
 
+    /// The street a driver stands on.
+    public func street(at place: Coordinate, within radius: Double = 35) -> ParkingStretch? {
+        // Points of one stretch can be far apart, so look wider before measuring.
+        stretches(around: place, within: 400)
+            .compactMap { stretch in stretch.closestPoint(to: place, atLeast: 0).map { (stretch, $0.distance) } }
+            .filter { $0.1 <= radius }
+            .min { $0.1 < $1.1 }?.0
+    }
+
     /// Cheap test that spares most of the exact distances.
     private func isRoughlyNear(_ a: Coordinate, _ b: Coordinate, _ radius: Double) -> Bool {
         let latitudes = radius / 111_000

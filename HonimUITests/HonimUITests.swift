@@ -85,14 +85,30 @@ final class HonimUITests: XCTestCase {
         move(to: (32.0905, 34.7800, 0), speed: 0)
         let app = launchLobby()
         app.buttons["home.report"].tap()
-        XCTAssertTrue(app.buttons["report.seen"].waitForExistence(timeout: 10))
-        sleep(1)
+        XCTAssertTrue(app.buttons["report.open"].waitForExistence(timeout: 10))
+        sleep(2)
         picture("10-report-he", app)
-        app.buttons["report.seen"].tap()
-        let card = app.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier == 'home.featured' AND label CONTAINS %@", "דווחה פנויה")).firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        app.buttons["report.open"].tap()
+        let source = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "דיווח של נהג")).firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 20))
+        sleep(3)
         picture("10-reported-he", app)
+    }
+
+    /// Car parks alone, streets alone, and the list, in central Tel Aviv.
+    func testCarParksAndStreets() {
+        move(to: TelAvivDrive.points[0], speed: 0)
+        let app = launchLobby(with: ["-demoReports", "YES"])
+        for filter in ["carParks", "streets"] {
+            app.buttons["filter.\(filter)"].tap()
+            XCTAssertTrue(app.buttons["home.navigate"].waitForExistence(timeout: 10))
+            sleep(5)
+            picture("11-\(filter)-he", app)
+        }
+        app.buttons["filter.all"].tap()
+        app.swipeUp()
+        sleep(1)
+        picture("11-expanded-he", app)
     }
 
     func testGarage() {

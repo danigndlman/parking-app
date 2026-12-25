@@ -16,6 +16,8 @@ struct LobbyView: View {
     @State private var visibleCentre: Coordinate?
     @State private var mapHeading = 0.0
     @State private var mapPitch = 0.0
+    @State private var mapDistance = 1_000.0
+    @State private var isScanning = false
     @State private var preview: RoutePreview?
     @State private var isExpanded = false
     @State private var sheet: Sheet?
@@ -27,10 +29,10 @@ struct LobbyView: View {
     var body: some View {
         @Bindable var model = model
         GeometryReader { geometry in
-            let collapsed = geometry.size.height * 0.58
+            let collapsed = geometry.size.height * 0.6
             let expanded = geometry.size.height * 0.9
             ZStack(alignment: .bottom) {
-                map.safeAreaPadding(.bottom, collapsed - 20)
+                map.safeAreaPadding(.bottom, collapsed + 2) // keeps Apple's legal link in sight
                     .safeAreaPadding(.top, 64)
                 // Keeps the clock and the buttons readable over the map.
                 LinearGradient(colors: [Color("Panel").opacity(0.85), Color("Panel").opacity(0)],
@@ -42,6 +44,7 @@ struct LobbyView: View {
                 VStack(spacing: 0) {
                     topButtons
                     Spacer(minLength: 0)
+                    LevelLegend().padding(.bottom, collapsed + 30)
                 }
                 LobbyPanel(isExpanded: $isExpanded, sheet: $sheet, navigate: navigate)
                     .frame(height: isExpanded ? expanded : collapsed)
@@ -70,12 +73,23 @@ struct LobbyView: View {
         .onChange(of: model.selectedID) {
             if model.selectedID != nil { showResults() }
         }
+        .onChange(of: model.filter) { showResults() }
         .task(id: previewKey) { await loadPreview() }
+        .task(id: model.state) {
+            // Long enough to be seen, even when the answer comes at once.
+            if model.state == .searching {
+                isScanning = true
+            } else {
+                try? await Task.sleep(for: .seconds(1.6))
+                if !Task.isCancelled { isScanning = false }
+            }
+        }
         .task {
-            // Reports get older while the lobby is open.
+            // Reports get older, and car parks fill up, while the app is open.
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(20))
                 model.tick()
+                await model.refreshCarParks()
             }
         }
         .confirmation($model.notice)
@@ -163,18 +177,24 @@ struct LobbyView: View {
     // MARK: - Map
 
     private var map: some View {
-        Map(position: $camera) {
-            KerbLines(stretches: model.stretches)
+        let featured = model.featured
+        let pinned = Array(ParkingRanker.spread(model.ranked, keeping: featured, gap: mapDistance * 0.09,
+                                                limit: 12).enumerated())
+        return Map(position: $camera) {
+            KerbLines(kerbs: model.kerbs)
+            if isScanning, let centre = model.centre {
+                Annotation("", coordinate: centre.clCoordinate, anchor: .center) { SearchRings(pitch: mapPitch) }
+            }
             if let line = preview?.line { RouteLine(line: line, width: 9) }
             if let place = carPlace {
                 Annotation("", coordinate: place.coordinate.clCoordinate, anchor: .center) {
                     carOnMap(heading: place.heading)
                 }
             }
-            // Not every street, so that the pins do not hide the map.
-            ForEach(pinned) { spot in
+            // Not every place, so that the pins do not hide the map or each other.
+            ForEach(pinned, id: \.element.id) { index, spot in
                 Annotation(spot.name, coordinate: spot.coordinate.clCoordinate, anchor: .bottom) {
-                    pin(spot)
+                    pin(spot, isFeatured: spot.id == featured?.id, delay: Double(index) * 0.07)
                 }
                 .annotationTitles(.hidden)
             }
@@ -196,6 +216,7 @@ struct LobbyView: View {
         }
         .onMapCameraChange(frequency: .onEnd) { context in
             visibleCentre = Coordinate(context.camera.centerCoordinate)
+            mapDistance = context.camera.distance
         }
     }
 
@@ -210,18 +231,11 @@ struct LobbyView: View {
         .accessibilityHidden(true)
     }
 
-    private var pinned: [ParkingSpot] {
-        let ranked = model.ranked
-        let first = Array(ranked.prefix(6))
-        guard let featured = model.featured, !first.contains(featured) else { return first }
-        return first + [featured]
-    }
-
-    private func pin(_ spot: ParkingSpot) -> some View {
-        let isFeatured = spot.id == model.featured?.id
-        return Button { model.selectedID = spot.id } label: {
-            ParkingPin(text: model.driveTimes[spot.id].map { t.minutes($0) },
-                       isChosen: isFeatured, isReported: spot.isReported, isTaken: model.isTaken(spot))
+    private func pin(_ spot: ParkingSpot, isFeatured: Bool, delay: Double) -> some View {
+        Button { model.selectedID = spot.id } label: {
+            ParkingPin(symbol: spot.symbol, text: model.driveTimes[spot.id].map { t.minutes($0) },
+                       colours: SpotColours(spot.level, isTaken: model.isTaken(spot)),
+                       isChosen: isFeatured, delay: delay)
         }
         .buttonStyle(.plain)
         .animation(.spring(duration: 0.4, bounce: 0.4), value: isFeatured)

@@ -5,7 +5,7 @@ final class StreetParkingTests: XCTestCase {
     let here = Coordinate(latitude: 32.0704, longitude: 34.7737)
     let now = Date()
 
-    private func report(_ kind: ParkingReport.Kind = .seen, metresNorth: Double = 100,
+    private func report(_ kind: ParkingReport.Kind = .level(.open),metresNorth: Double = 100,
                         minutesAgo: Double = 0, isMine: Bool = false) -> ParkingReport {
         ParkingReport(kind: kind,
                       coordinate: Coordinate(latitude: here.latitude + metresNorth / 111_195,
@@ -19,22 +19,22 @@ final class StreetParkingTests: XCTestCase {
         var board = ReportBoard()
         board.add(report(metresNorth: 50, minutesAgo: 9))
         board.add(report(metresNorth: 100, minutesAgo: 11))
-        XCTAssertEqual(board.open(around: here, within: 1_000, at: now).count, 1)
+        XCTAssertEqual(board.applied(to: [], around: here, within: 1_000, at: now).count, 1)
     }
 
     func testOnlyReportsNearbyAreOffered() {
         var board = ReportBoard()
         board.add(report(metresNorth: 200))
         board.add(report(metresNorth: 3_000))
-        XCTAssertEqual(board.open(around: here, within: 1_000, at: now).count, 1)
+        XCTAssertEqual(board.applied(to: [], around: here, within: 1_000, at: now).count, 1)
     }
 
     func testDriverIsNotSentToTheSpaceTheyAreLeaving() {
         var board = ReportBoard()
         board.add(report(.leaving, isMine: true))
-        XCTAssertTrue(board.open(around: here, within: 1_000, at: now).isEmpty)
+        XCTAssertTrue(board.applied(to: [], around: here, within: 1_000, at: now).isEmpty)
         board.add(report(.leaving, metresNorth: 200))
-        XCTAssertEqual(board.open(around: here, within: 1_000, at: now).count, 1)
+        XCTAssertEqual(board.applied(to: [], around: here, within: 1_000, at: now).count, 1)
     }
 
     func testSecondReportOfOneSpaceReplacesTheFirst() {

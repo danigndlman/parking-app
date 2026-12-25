@@ -188,7 +188,7 @@ final class NavigationSession {
         routeTask?.cancel()
         routeTask = nil
         phase = .arrived
-        speak(localizer(.navSpeakArrived))
+        speak(localizer(spot?.isCarPark == true ? .navSpeakArrivedCarPark : .navSpeakArrived))
     }
 
     private func announce(_ announcement: Announcement) {

@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import ParkingCore
 
-/// Drivers' reports of open spaces. For now they stay on this phone; sharing them
+/// Drivers' reports about parking on the street. For now they stay on this phone; sharing them
 /// between phones needs a shared database, which will be connected here.
 @Observable
 @MainActor
@@ -33,14 +33,15 @@ final class ReportStore {
     #if DEBUG
     static var showsExamples: Bool { UserDefaults.standard.bool(forKey: "demoReports") }
 
-    /// Two made-up reports on real streets, for recordings. Started with the launch
-    /// argument `-demoReports YES`. They are not part of the App Store build.
+    /// Made-up reports on real streets, for recordings. Started with the launch argument
+    /// `-demoReports YES`. The screen calls them examples, and they are not in the App Store build.
     func addExamples(on streets: [ParkingSpot]) {
-        guard board.reports.allSatisfy(\.isMine) else { return }
-        for (index, minutes) in [(0, 1.0), (3, 4.0)] where streets.indices.contains(index) {
-            board.add(ParkingReport(id: "example-\(index)", kind: .leaving,
+        guard !board.reports.contains(where: \.isExample) else { return }
+        let levels: [Int: ParkingLevel] = [0: .full, 3: .full, 5: .full, 7: .full, 10: .few, 13: .few, 16: .open, 19: .open]
+        for (index, level) in levels where streets.indices.contains(index) {
+            board.add(ParkingReport(id: "example-\(index)", kind: .level(level),
                                     coordinate: streets[index].coordinate, street: streets[index].name,
-                                    reportedAt: Date().addingTimeInterval(-minutes * 60), isMine: false))
+                                    isMine: false, isExample: true))
         }
     }
     #endif

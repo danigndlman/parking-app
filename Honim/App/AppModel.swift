@@ -26,8 +26,20 @@ final class AppModel {
     private(set) var area: SearchArea = .aroundMe
     private(set) var state: SearchState = .idle
     private(set) var streets: [ParkingSpot] = []
+    private(set) var carParks: [ParkingSpot] = []
+    var filter: ParkingFilter = .all {
+        didSet {
+            guard filter != oldValue else { return }
+            selectedID = nil
+            updateSpots()
+            timesTask?.cancel()
+            timesTask = Task { await loadDriveTimes() }
+        }
+    }
+    /// Everything around the centre, with what is known about it now.
+    private var allSpots: [ParkingSpot] = []
     /// The kerbs drawn on the map.
-    private(set) var stretches: [ParkingStretch] = []
+    private(set) var kerbs: [ParkingKerb] = []
     private(set) var driveTimes: [String: TimeInterval] = [:]
     private(set) var taken = TakenSpots()
     /// Moves on with `tick()`, so that old reports leave the screen.
@@ -52,7 +64,10 @@ final class AppModel {
     private static let reportRadius = 1_000.0
     private static let kerbRadius = 500.0
     private let finder = StreetFinder()
+    private let carParkFinder = CarParkFinder()
+    private var stretches: [ParkingStretch] = []
     private var searchTask: Task<Void, Never>?
+    private var timesTask: Task<Void, Never>?
     private var lastSearchCentre: Coordinate?
 
     init() {
@@ -82,11 +97,23 @@ final class AppModel {
         return false
     }
 
-    /// Reported spaces, and streets to look on.
-    private var spots: [ParkingSpot] {
-        guard let centre else { return [] }
-        return reports.board.open(around: centre, within: AppModel.reportRadius, at: now)
-            .map { ParkingSpot($0) } + streets
+    private var spots: [ParkingSpot] { allSpots.filter(filter.includes) }
+
+    /// Puts the reports on the streets. Called whenever something changes, because the map
+    /// asks for the result many times a second.
+    private func updateSpots() {
+        now = Date()
+        guard let centre else {
+            allSpots = []
+            kerbs = []
+            return
+        }
+        let board = reports.board
+        allSpots = board.applied(to: streets, around: centre, within: AppModel.reportRadius, at: now) + carParks
+        kerbs = filter == .carParks ? [] : stretches.map { stretch in
+            ParkingKerb(stretch: stretch, level: board.reading(on: [stretch.name, stretch.englishName].compactMap { $0 },
+                                                        near: stretch.path, at: now)?.level)
+        }
     }
 
     var ranked: [ParkingSpot] {
@@ -95,13 +122,27 @@ final class AppModel {
                                   driveTimes: driveTimes, taken: taken, now: now)
     }
 
+    /// The same place with what is known about it now.
+    func latest(_ spot: ParkingSpot) -> ParkingSpot { allSpots.first { $0.id == spot.id } ?? spot }
+
     /// The place shown in the main card: the chosen one, or the best one.
     var featured: ParkingSpot? {
         let ranked = ranked
         return ranked.first { $0.id == selectedID } ?? ranked.first
     }
 
-    func tick() { now = Date() }
+    func tick() { updateSpots() }
+
+    /// Asks the city again how full its car parks are.
+    func refreshCarParks() async {
+        guard state == .loaded, let centre = lastSearchCentre,
+              carParks.contains(where: { $0.id.hasPrefix("city|") }) else { return }
+        let updated = await carParkFinder.updated(carParks, around: centre)
+        // A new search may have started in the meantime.
+        guard state == .loaded, centre == lastSearchCentre else { return }
+        carParks = updated
+        updateSpots()
+    }
 
     /// Looks for parking around one of the driver's places.
     func go(to place: Place) {
@@ -114,13 +155,25 @@ final class AppModel {
     /// What is known about parking at this place.
     func status(of spot: ParkingSpot) -> String {
         if isTaken(spot) { return localizer(.spotTaken) }
+        if spot.kind == .leaving { return localizer(.spotLeaving) }
+        if let level = spot.level { return localizer(level.nameKey) }
         switch spot.kind {
-        case .reported(let date):
-            let minutes = Int(now.timeIntervalSince(date) / 60)
-            return minutes < 1 ? localizer(.spotReportedNow) : localizer(.spotReportedAgo, minutes)
         case .allowed(isPaid: true, _): return localizer(.spotAllowedPaid)
         case .allowed: return localizer(.spotAllowed)
         case .unverified: return localizer(.spotUnverified)
+        case .carPark, .leaving, .reported: return localizer(.levelUnknown)
+        }
+    }
+
+    /// Who says how full it is, and how long ago.
+    func source(of spot: ParkingSpot) -> String? {
+        guard !isTaken(spot), let reading = spot.reading else { return nil }
+        let minutes = Int(now.timeIntervalSince(reading.date) / 60)
+        let age = minutes < 1 ? localizer(.levelNow) : localizer(.levelAgo, minutes)
+        switch reading.source {
+        case .city: return localizer(.levelFromCity, age)
+        case .driver: return localizer(.levelFromDriver, age)
+        case .example: return localizer(.levelExample)
         }
     }
 
@@ -165,14 +218,20 @@ final class AppModel {
             return
         }
         if kind == .leaving { car.clear() }
-        let locale = localizer.locale
         Task {
-            let street = try? await StreetFinder.streetName(at: place, locale: locale)
             reports.add(ParkingReport(kind: kind, coordinate: place,
-                                      street: street ?? localizer(.reportUnnamed)))
+                                      street: await streetName(at: place) ?? localizer(.reportUnnamed)))
             tick()
             notice = localizer(.reportThanks)
         }
+    }
+
+    /// The app's own name for the street, so that a report finds its street, or else Apple's.
+    func streetName(at place: Coordinate) async -> String? {
+        if let street = finder.map.street(at: place) {
+            return localizer.locale.language.languageCode == .hebrew ? street.name : street.englishName ?? street.name
+        }
+        return try? await StreetFinder.streetName(at: place, locale: localizer.locale)
     }
 
     // MARK: - Search
@@ -195,31 +254,29 @@ final class AppModel {
             return
         }
         searchTask?.cancel()
+        timesTask?.cancel()
         lastSearchCentre = centre
         state = .searching
+        streets = []
+        carParks = []
         stretches = finder.map.stretches(around: centre, within: AppModel.kerbRadius)
-        tick()
+        updateSpots()
         let locale = localizer.locale
         let minimum = newArea == .aroundMe ? 60.0 : 0
         searchTask = Task {
-            do {
-                let found = try await finder.streets(around: centre, atLeast: minimum, locale: locale)
-                guard !Task.isCancelled else { return }
-                streets = found
-                driveTimes = [:]
-                #if DEBUG
-                if ReportStore.showsExamples {
-                    reports.addExamples(on: finder.map.spots(around: centre, within: 900, atLeast: 350, limit: 4))
-                }
-                #endif
-                state = .loaded
-                await loadDriveTimes()
-            } catch {
-                guard !Task.isCancelled else { return }
-                streets = []
-                driveTimes = [:]
-                state = .failed
-            }
+            async let parks = carParkFinder.carParks(around: centre)
+            let found = try? await finder.streets(around: centre, atLeast: minimum, locale: locale)
+            let foundParks = await parks
+            guard !Task.isCancelled else { return }
+            streets = found ?? []
+            carParks = foundParks
+            driveTimes = [:]
+            #if DEBUG
+            if ReportStore.showsExamples { reports.addExamples(on: streets) }
+            #endif
+            updateSpots()
+            state = found == nil && foundParks.isEmpty ? .failed : .loaded
+            await loadDriveTimes()
         }
     }
 
@@ -228,7 +285,7 @@ final class AppModel {
     /// Only the nearest few, because Apple limits how often routes can be requested.
     private func loadDriveTimes() async {
         guard let here, let centre else { return }
-        for spot in ParkingRanker.rank(spots, from: centre).prefix(6) {
+        for spot in ParkingRanker.rank(spots, from: centre, taken: taken).prefix(6) where driveTimes[spot.id] == nil {
             guard !Task.isCancelled else { return }
             if let time = await RouteService.driveTime(from: here, to: spot.coordinate),
                !Task.isCancelled {

@@ -1,0 +1,60 @@
+import Foundation
+import MapKit
+import ParkingCore
+
+/// Finds car parks: the city's live list in Tel Aviv, and Apple Maps everywhere.
+/// Never fails: without an answer there are just no car parks to show.
+@MainActor
+final class CarParkFinder {
+    private static let radius = 1_000.0
+    /// The city does not update its list more often than this.
+    private static let refreshAfter: TimeInterval = 90
+    /// Two car parks this close are one car park on both lists.
+    private static let samePlace = 60.0
+
+    private var city: (list: CityCarParks, at: Date)?
+
+    func carParks(around centre: Coordinate) async -> [ParkingSpot] {
+        async let apple = fromApple(around: centre)
+        let known = await fromCity(around: centre)
+        let others = await apple.filter { spot in
+            !known.contains { $0.coordinate.distance(to: spot.coordinate) < CarParkFinder.samePlace }
+        }
+        return known + others
+    }
+
+    /// The newest levels for car parks that are already on the screen.
+    func updated(_ spots: [ParkingSpot], around centre: Coordinate) async -> [ParkingSpot] {
+        let fresh = Dictionary(await fromCity(around: centre).map { ($0.id, $0) }) { first, _ in first }
+        return spots.map { fresh[$0.id] ?? ($0.reading?.source == .city ? $0.with(nil) : $0) }
+    }
+
+    private func fromCity(around centre: Coordinate) async -> [ParkingSpot] {
+        guard CityCarParks.covers(centre) else { return [] }
+        if city.map({ Date().timeIntervalSince($0.at) > CarParkFinder.refreshAfter }) ?? true {
+            var request = URLRequest(url: CityCarParks.url, cachePolicy: .reloadIgnoringLocalCacheData,
+                                     timeoutInterval: 6)
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            if let (data, _) = try? await URLSession.shared.data(for: request),
+               let list = try? CityCarParks(data: data) {
+                city = (list, Date())
+            }
+        }
+        return city?.list.spots(around: centre, within: CarParkFinder.radius) ?? []
+    }
+
+    private func fromApple(around centre: Coordinate) async -> [ParkingSpot] {
+        let request = MKLocalPointsOfInterestRequest(center: centre.clCoordinate, radius: CarParkFinder.radius)
+        request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.parking])
+        guard let answer = try? await MKLocalSearch(request: request).start() else { return [] }
+        return answer.mapItems.compactMap { item in
+            guard let name = item.name else { return nil }
+            let place = Coordinate(item.placemark.coordinate)
+            let id = "apple|\(name)|\(Int(place.latitude * 10_000))|\(Int(place.longitude * 10_000))"
+            return ParkingSpot(carPark: name, id: id, coordinate: place, address: item.placemark.title)
+        }
+        .sorted { $0.coordinate.distance(to: centre) < $1.coordinate.distance(to: centre) }
+        .prefix(12)
+        .map { $0 }
+    }
+}

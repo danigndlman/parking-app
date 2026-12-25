@@ -11,19 +11,21 @@ struct NavigationScreen: View {
 
     private var t: Localizer { model.localizer }
     private var session: NavigationSession { model.navigation }
+    /// The target, with its level as it is now: a car park can fill up on the way.
+    private var spot: ParkingSpot? { session.spot.map { model.latest($0) } }
 
     var body: some View {
         @Bindable var model = model
         @Bindable var session = model.navigation
         Map(position: $camera) {
             // Fainter than in the lobby, so that the route stands out.
-            KerbLines(stretches: model.stretches, opacity: 0.4)
+            KerbLines(kerbs: model.kerbs, opacity: 0.4)
             if let line = session.lineAhead {
                 RouteLine(line: line, width: 15)
             }
-            if let spot = session.spot {
+            if let spot {
                 Annotation(spot.name, coordinate: spot.coordinate.clCoordinate, anchor: .bottom) {
-                    ParkingPin(text: spot.name, isChosen: true, isReported: spot.isReported)
+                    ParkingPin(symbol: spot.symbol, text: spot.name, colours: SpotColours(spot.level), isChosen: true)
                 }
                 .annotationTitles(.hidden)
             }
@@ -203,24 +205,36 @@ struct NavigationScreen: View {
                 HStack {
                     speedometer
                     Spacer()
-                    Button { model.report(.seen) } label: {
-                        Label(t(.reportSeen), systemImage: "eye.fill")
-                            .font(.subheadline.bold())
-                            .foregroundStyle(Color.primary)
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 50)
-                            .background(Color("Panel"), in: Capsule())
-                            .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("nav.report")
+                    quickReport
                     if !isFollowing { recenterButton }
                 }
                 .padding(.horizontal, 14)
                 .offset(y: -112) // clear of the map's legal link
             }
         }
+    }
+
+    /// How full is this street? One tap, without reading.
+    private var quickReport: some View {
+        HStack(spacing: 6) {
+            Text(t(.reportQuick)).font(.subheadline.bold()).padding(.leading, 12)
+            ForEach(ParkingLevel.allCases, id: \.self) { level in
+                Button { model.report(.level(level)) } label: {
+                    Image(systemName: level.symbol)
+                        .font(.headline.weight(.heavy))
+                        .foregroundStyle(level.ink)
+                        .frame(width: 46, height: 46)
+                        .background(level.fill, in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t(level.nameKey))
+                .accessibilityIdentifier("nav.report.\(level.rawValue)")
+            }
+        }
+        .padding(5)
+        .background(Color("Panel"), in: Capsule())
+        .shadow(color: .black.opacity(0.2), radius: 8, y: 4)
     }
 
     private var speedometer: some View {
@@ -270,15 +284,19 @@ struct NavigationScreen: View {
         }
         .buttonStyle(.plain)
         TripBar(fraction: tripFraction, car: model.carStyle)
-        if let spot = session.spot {
-            HStack(spacing: 8) {
-                Image(systemName: "parkingsign.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Color(spot.isReported ? "Mint" : "CurbBlue"))
-                    .accessibilityHidden(true)
+        if let spot {
+            let colours = SpotColours(spot.level)
+            HStack(spacing: 10) {
+                Label(model.status(of: spot), systemImage: spot.symbol)
+                    .font(.subheadline.bold())
+                    .foregroundStyle(colours.ink)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 32)
+                    .background(colours.fill, in: Capsule())
                 Text(spot.name).font(.headline)
-                Text(model.status(of: spot)).font(.subheadline).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
             }
+            .animation(.easeInOut, value: spot.level)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .accessibilityElement(children: .combine)

@@ -43,14 +43,18 @@ struct ParkingListView: View {
             model.selectedID = spot.id
             dismiss()
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(spot.name).font(.headline)
-                Text(model.status(of: spot))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(spot.isReported && !model.isTaken(spot) ? Color.green : .secondary)
-                SpotFacts(spot: spot).foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                SpotBadge(spot: spot)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(spot.name).font(.headline)
+                    Text(model.status(of: spot)).font(.subheadline.weight(.semibold))
+                    if let source = model.source(of: spot) {
+                        Text(source).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    SpotFacts(spot: spot).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

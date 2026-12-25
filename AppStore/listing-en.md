@@ -10,11 +10,13 @@
 
 **Description:**
 
-Honim helps you find street parking near you, or near your destination, and takes you there.
+Honim helps you find parking on the street or in a car park near you, or near your destination, and takes you there.
 
 Arrived and the space is taken? One tap, and you are on your way to the next one.
 
-• Report a space with one tap: "I am leaving a space" or "I saw an open space"
+• Green, orange and red: room to park, few spaces, full
+• Status of municipal car parks in Tel Aviv, from the city's data
+• One tap to report how parking is on your street
 • Streets where parking is allowed, marked on the map (mostly in Tel Aviv)
 • Parking near any address or place you are going to
 • Navigation with spoken directions

@@ -14,10 +14,11 @@ struct LobbyPanel: View {
         VStack(spacing: 0) {
             grabber
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 13) {
                     header
                     searchField
                     shortcuts
+                    FilterBar()
                     nearest
                     others
                     recent
@@ -55,7 +56,7 @@ struct LobbyPanel: View {
     // MARK: - Greeting and search
 
     private var header: some View {
-        Text(title).font(.largeTitle.weight(.heavy)).lineLimit(2).minimumScaleFactor(0.7)
+        Text(title).font(.title.weight(.heavy)).lineLimit(2).minimumScaleFactor(0.7)
     }
 
     private var title: String {
@@ -75,7 +76,7 @@ struct LobbyPanel: View {
             }
             .font(.title3.weight(.medium))
             .padding(.horizontal, 18)
-            .frame(minHeight: 56)
+            .frame(minHeight: 52)
             .background(Color("PanelFill"), in: Capsule())
             .contentShape(Rectangle())
         }
@@ -184,12 +185,14 @@ struct LobbyPanel: View {
     }
 
     private func hero(_ spot: ParkingSpot) -> some View {
-        let fill = Color(spot.isReported ? "Mint" : "CurbBlue")
-        return VStack(spacing: 12) {
+        let colours = SpotColours(spot.level, isTaken: model.isTaken(spot))
+        let fill = colours.fill
+        return VStack(spacing: 10) {
             HStack(spacing: 14) {
                 StreetPhoto(coordinate: spot.coordinate)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(model.status(of: spot)).font(.subheadline.weight(.semibold)).opacity(0.9)
+                    Label(model.status(of: spot), systemImage: spot.symbol)
+                        .font(.headline)
                     Text(spot.name).font(.title2.bold()).lineLimit(2).minimumScaleFactor(0.8)
                     SpotFacts(spot: spot, showsDriveTime: false)
                 }
@@ -211,14 +214,23 @@ struct LobbyPanel: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityHint(t(.homeDetails))
             .accessibilityIdentifier("home.featured")
+            if let level = spot.level, !model.isTaken(spot), let source = model.source(of: spot) {
+                HStack(spacing: 12) {
+                    BayMeter(level: level, ink: colours.ink)
+                    Text(source).font(.subheadline.weight(.medium)).lineLimit(2).minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 8)
+            }
             Button { navigate(spot) } label: {
                 Label(t(.lobbyGo), systemImage: "location.north.fill")
             }
-                .buttonStyle(MainActionStyle(tone: .sun))
+                // Yellow would get lost on orange.
+                .buttonStyle(MainActionStyle(tone: spot.level == .few ? .ink : .sun))
                 .accessibilityLabel(t(.homeNavigate))
                 .accessibilityIdentifier("home.navigate")
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(colours.ink)
         .padding(12)
         .background {
             RoundedRectangle(cornerRadius: 30)
@@ -278,13 +290,7 @@ struct LobbyPanel: View {
             setExpanded(false)
         } label: {
             HStack(spacing: 14) {
-                Text(verbatim: "P")
-                    .font(.title3.bold())
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-                    .background(model.isTaken(spot) ? .gray : Color(spot.isReported ? "Mint" : "CurbBlue"),
-                                in: RoundedRectangle(cornerRadius: 12))
-                    .accessibilityHidden(true)
+                SpotBadge(spot: spot)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(spot.name).font(.headline).lineLimit(1)
                     Text(model.status(of: spot)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)

@@ -1,52 +1,63 @@
 import ParkingCore
 import SwiftUI
 
-/// Two large buttons: leaving a space, or passing an open one.
+/// How full is this street? Green, orange or red. Or: my space opens up.
 struct ReportView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var street: String?
 
     var body: some View {
         let t = model.localizer
-        VStack(alignment: .leading, spacing: 14) {
-            Text(t(.reportTitle)).font(.largeTitle.weight(.heavy)).padding(.top, 28)
-            choice(.leaving, t(.reportLeaving), t(.reportLeavingText), "car.side.arrowtriangle.up.fill",
-                   Color("Mint"), .white)
-                .accessibilityIdentifier("report.leaving")
-            choice(.seen, t(.reportSeen), t(.reportSeenText), "eye.fill", Color("Sun"), Color("Ink"))
-                .accessibilityIdentifier("report.seen")
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t(.reportTitle)).font(.title.weight(.heavy))
+                Text(street ?? t(.reportHere)).font(.headline).foregroundStyle(.secondary)
+            }
+            .padding(.top, 28)
+            ForEach(ParkingLevel.allCases, id: \.self) { level in
+                button(.level(level), level.fill, level.ink) {
+                    Text(t(level.nameKey)).font(.title2.bold())
+                    Spacer(minLength: 8)
+                    BayMeter(level: level, ink: level.ink, height: 40)
+                }
+                .accessibilityIdentifier("report.\(level.rawValue)")
+            }
+            button(.leaving, Color("PanelFill"), .primary) {
+                Image(systemName: "car.side.arrowtriangle.up.fill").font(.title2.bold())
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(t(.reportLeaving)).font(.headline)
+                    Text(t(.reportLeavingText)).font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .accessibilityIdentifier("report.leaving")
             Text(t(.reportNote)).font(.footnote).foregroundStyle(.secondary)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 20)
-        .presentationDetents([.medium])
+        .presentationDetents([.height(500)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Color("Panel"))
+        .task {
+            if let here = model.here { street = await model.streetName(at: here) }
+        }
     }
 
-    private func choice(_ kind: ParkingReport.Kind, _ title: String, _ text: String, _ symbol: String,
-                        _ fill: Color, _ ink: Color) -> some View {
+    private func button<Label: View>(_ kind: ParkingReport.Kind, _ fill: Color, _ ink: Color,
+                                     @ViewBuilder label: () -> Label) -> some View {
         Button {
             model.report(kind)
             dismiss()
         } label: {
-            HStack(spacing: 16) {
-                Image(systemName: symbol)
-                    .font(.system(size: 30, weight: .bold))
-                    .frame(width: 60, height: 60)
-                    .background(ink.opacity(0.14), in: Circle())
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.title3.bold())
-                    Text(text).font(.subheadline).opacity(0.85)
-                }
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(ink)
-            .padding(16)
-            .frame(minHeight: 96)
-            .background(fill, in: RoundedRectangle(cornerRadius: 26))
-            .contentShape(Rectangle())
+            HStack(spacing: 14, content: label)
+                .foregroundStyle(ink)
+                .padding(.horizontal, 20)
+                .frame(minHeight: 72)
+                .background(fill, in: RoundedRectangle(cornerRadius: 24))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
