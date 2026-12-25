@@ -55,7 +55,7 @@ iPhone app that finds parking on the street and in car parks, and shows how full
 - `-demoDrive YES` (debug builds only) makes the app drive its own route, and `-demoReports YES` adds made-up reports on streets, which the screen calls examples; say so when showing the video. Car park levels in it are real. `TourTests` uses it, and the build saves `tour.mp4.*` on the `pictures` branch (join the parts with `cat`). The app runs three times slower while recording (`-demoSlow 3`), because a simulator cannot draw every frame; speed the video up by 3. `-mapLight day|night` fixes the map colours. `[no recording]` skips it, and `[recording only]` in the commit message skips the other screen tests.
 
 ## Advert
-- `design/advert` draws the advert as a function of time (`advert.js`, `world.js`) and `film.cjs` films it. `music.py` makes the music. The screens inside the phone are cut from the recording into `screens/<clip>`, which is not committed.
+- `design/advert` draws the advert as a function of time (`advert.js`, `world.js`) and `film.cjs` films it. `mix.py guitar|funk` cuts the sound from finished CC0 recordings (`sound/SOURCES.md`); the person rejected music synthesized in code. The screens inside the phone are cut from the recording into `screens/<clip>`, which is not committed.
 
 ## Known gotchas
 - MapKit does not document whether a route step's instruction belongs to the start or the end of the step. `RouteTracker.placement` works it out from the bends in the road.
