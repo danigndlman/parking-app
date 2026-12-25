@@ -26,7 +26,11 @@ jobs:
       - name: Test the parking and route logic
         run: swift test --package-path Packages/ParkingCore
       - name: Create the Xcode project
-        run: brew install xcodegen && xcodegen
+        # Not from Homebrew, which compiles it for many minutes on Intel Macs.
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen"
       - name: Build
         run: |
           xcodebuild build-for-testing -project ParkAndRide.xcodeproj -scheme ParkAndRide \
