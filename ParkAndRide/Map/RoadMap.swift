@@ -73,6 +73,11 @@ final class RoadMapDirector: NSObject {
     /// How much of a new route is drawn: it grows from the car to the space.
     private var routeGrowth = 1.0
     private var routeStart = 0.0
+    private var routeLength = 0.0
+    private var dashLine: MKPolyline?
+    private var dashRenderer: MKPolylineRenderer?
+    /// The part of the way, in metres, that has its dashes now.
+    private var dashed: ClosedRange<Double>?
     private var styles: [ObjectIdentifier: LineStyle] = [:]
     private var pins: [String: PinAnnotation] = [:]
     private var destination: PlaceAnnotation?
@@ -175,20 +180,64 @@ final class RoadMapDirector: NSObject {
         forget(routeLines)
         routeLines = []
         routeRenderers = []
+        forgetDashes()
         guard let map, let route = contents.route, route.path.count > 1 else { return }
         let points = route.path.map(\.clCoordinate)
-        let scale: CGFloat = drive == nil ? 1.2 : 2.7
-        for style in [LineStyle(colour: .curb, width: 15 * scale), LineStyle(colour: .white, width: 10.5 * scale),
-                      LineStyle(colour: .pin, width: 2.6 * scale, dash: [NSNumber(value: Double(8 * scale)),
-                                                                          NSNumber(value: Double(8 * scale))], cap: .butt)] {
+        for style in [LineStyle(colour: .curb, width: 15 * roadScale), LineStyle(colour: .white, width: 10.5 * roadScale)] {
             let line = MKPolyline(coordinates: points, count: points.count)
             styles[ObjectIdentifier(line)] = style
             routeLines.append(line)
         }
+        routeLength = route.path.length
         routeStart = 0
         routeGrowth = drive == nil && !UIAccessibility.isReduceMotionEnabled ? 0.02 : 1
         map.addOverlays(routeLines, level: .aboveLabels)
+        drawDashes()
         runClock()
+    }
+
+    private var roadScale: CGFloat { drive == nil ? 1.2 : 2.7 }
+
+    /// Seen from close by, a drive between cities has tens of thousands of dashes, and MapKit
+    /// works out all of them, also outside the screen. So only the part near the car gets them, and in the lobby a way that is short enough for the view.
+    private func drawDashes() {
+        guard let map, let route = contents.route, routeLength > 0 else { return }
+        let wanted: ClosedRange<Double>?
+        if drive == nil {
+            wanted = routeLength < 12 * map.camera.centerCoordinateDistance ? 0...routeLength : nil
+        } else {
+            let travelled = routeStart * routeLength
+            if let dashed, dashed.contains(travelled), dashed.upperBound >= min(routeLength, travelled + 3_000) { return }
+            wanted = max(0, travelled - 100)...min(routeLength, travelled + 7_000)
+        }
+        guard wanted != dashed else { return }
+        forgetDashes()
+        guard let wanted else { return }
+        let points = route.path.stretch(from: wanted.lowerBound, to: wanted.upperBound).map(\.clCoordinate)
+        guard points.count > 1 else { return }
+        let line = MKPolyline(coordinates: points, count: points.count)
+        let dash = NSNumber(value: Double(8 * roadScale))
+        styles[ObjectIdentifier(line)] = LineStyle(colour: .pin, width: 2.6 * roadScale, dash: [dash, dash], cap: .butt)
+        dashLine = line
+        dashed = wanted
+        map.addOverlay(line, level: .aboveLabels)
+    }
+
+    private func forgetDashes() {
+        if let dashLine { forget([dashLine]) }
+        dashLine = nil
+        dashRenderer = nil
+        dashed = nil
+    }
+
+    private func trimDashes() {
+        guard let dashRenderer, let dashed, dashed.upperBound > dashed.lowerBound else { return }
+        func share(_ fraction: Double) -> Double {
+            min(1, max(0, (fraction * routeLength - dashed.lowerBound) / (dashed.upperBound - dashed.lowerBound)))
+        }
+        dashRenderer.strokeStart = share(routeStart)
+        dashRenderer.strokeEnd = max(share(routeStart), share(routeGrowth))
+        dashRenderer.setNeedsDisplay()
     }
 
     /// Under the chosen way, and without its white road.
@@ -296,9 +345,12 @@ final class RoadMapDirector: NSObject {
         guard let map, session.phase == .driving || session.phase == .routing,
               let frame = session.frame(after: seconds) else { return }
         carHeading = frame.heading
-        if let fraction = frame.fraction, abs(fraction - routeStart) > 0.001 || fraction == 1 {
+        // On a long way a thousandth is a lot of road, so there every 20 metres count.
+        if let fraction = frame.fraction, fraction != routeStart,
+           abs(fraction - routeStart) > min(0.001, 20 / max(1, routeLength)) || fraction == 1 {
             routeStart = fraction
             updateRouteRenderers()
+            drawDashes()
         }
         if isFollowing {
             // Faster driving needs to see further ahead.
@@ -318,6 +370,7 @@ final class RoadMapDirector: NSObject {
             renderer.strokeEnd = max(routeStart, routeGrowth)
             renderer.setNeedsDisplay()
         }
+        trimDashes()
     }
 
     private func move(carTo place: Coordinate) {
@@ -350,6 +403,11 @@ extension RoadMapDirector: MKMapViewDelegate {
         guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
         let renderer = MKPolylineRenderer(polyline: line)
         apply(style, to: renderer)
+        if line === dashLine {
+            dashRenderer = renderer
+            trimDashes()
+            return renderer
+        }
         renderer.strokeStart = routeStart
         renderer.strokeEnd = routeGrowth
         routeRenderers.append(renderer)
@@ -414,6 +472,8 @@ extension RoadMapDirector: MKMapViewDelegate {
 
     func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
         // While following the car this comes with every frame, and nobody needs it.
-        if drive == nil { moved(Coordinate(map.centerCoordinate), isMovedByHand) }
+        guard drive == nil else { return }
+        drawDashes()
+        moved(Coordinate(map.centerCoordinate), isMovedByHand)
     }
 }
