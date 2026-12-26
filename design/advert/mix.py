@@ -45,7 +45,7 @@ def main(which, path):
     def hit(name, at, gain, pan=0): put(fx[name], at - np.argmax(np.abs(fx[name]).max(1)) / R, gain, pan)
     for i in range(11): hit('click' if i % 2 == 0 else 'click-off', .25 + i * .36, .11, -.25)  # the indicator, while circling
     for at in (2, 4): hit('swoosh', at, .2)
-    road = fx['traffic'][round(15.8 * R):round(25.3 * R)].copy()  # a real street, with a car going by in the first seconds
+    road = fx['traffic'][round(15.8 * R):round(25.3 * R)].copy()  # the sound of a real street, with a car going by in the first seconds
     k = np.arange(len(road)) / R; road *= (np.clip(k / .4, 0, 1) * np.interp(k, (0, 6, 6.6, 8.5, 9.5), (1, 1, .35, .25, 0)))[:, None]
     put(road, 0, .5)
     hit('thump', 6, .35); hit('triangle', 6.35, .16, .2)

@@ -1,5 +1,6 @@
 // The advert as a function of time: `frame(seconds)` draws one picture. `film.cjs` calls it.
-// The street is real footage (street.py) and the phone is path traced beforehand (blender/phone.py); here come the real screens and the words.
+// The city is drawn here (world.js). The phone is path traced beforehand (blender/phone.py), and gets the real screens and the words.
+import {World, PLACE} from './world.js';
 const $ = id => document.getElementById(id);
 const clamp = t => Math.min(1, Math.max(0, t)), mix = (a, b, t) => a + (b - a) * t;
 const ease = t => { t = clamp(t); return t * t * (3 - 2 * t); }, out = t => 1 - (1 - clamp(t)) ** 3;
@@ -8,9 +9,39 @@ const name = n => `${String(n).padStart(5, '0')}.jpg`, FPS = 24;
 const pictures = [];
 const put = (id, src) => { const e = $(id); if (e.getAttribute('src') !== src) { e.src = src; pictures.push(e.decode()); } };
 
-const LAPS = ['23:31', '23:38', '23:46']; // the clock in the filmed car says 11:38
+const LAPS = ['19:31', '19:38', '19:46'], G = PLACE.goal;
+const back = t => { t = clamp(t); return 1 + 2.3 * (t - 1) ** 3 + 1.3 * (t - 1) ** 2; }, settle = t => 1 - (1 - clamp(t)) ** 4;
+let world;
+/** Two seconds each: beside the car, from above, behind it, and then the free space. */
+function drive(t) {
+  world ??= new World($('city'), 1080, 1920);
+  const {pin, space, reds} = world;
+  pin.visible = false; space.material.opacity = 0; for (const r of reds) r.visible = false;
+  if (t < 2) {
+    const z = -30 + t * 9; world.drive(z);
+    world.look(PLACE.lane + 3.6, 1.25, z + 8.2 - t * .7, PLACE.lane - .6, .75, z - 1, 42);
+  } else if (t < 4) {
+    const u = t - 2, z = -12 + u * 9; world.drive(z);
+    world.look(-.6, 25 - u * 1.6, z - 1, -.6, 0, z + .9, 40);
+  } else if (t < 6) { // red pins land on the full spaces ahead
+    const u = t - 4, z = 2 + u * 7; world.drive(z);
+    world.look(-.7, 3.9, z - 10.5, -.9, .5, z + 9, 44);
+    reds.forEach((r, i) => { const k = back((u - i * .14) / .42); r.visible = u > i * .14; r.position.set(i % 2 ? PLACE.parked : -PLACE.parked, 1.7 + (1 - k) * 7, 12 + i * PLACE.bay * .75); r.scale.setScalar(.62); });
+  } else { // one space turns green, and the car takes it
+    const u = t - 6, a = ease(u / 3.5);
+    world.park(clamp((u - .75) / 2.05));
+    world.look(mix(3.2, 5.8, a), mix(15, 5.4, a), mix(G - 15, G + 9.5, a), mix(-2.6, PLACE.parked + .8, a), mix(-1, .5, a) + .9 * Math.sin(a * Math.PI), mix(G - 1.5, G, a), mix(42, 40, a));
+    space.material.opacity = settle(u / .3) * (.62 + .25 * Math.sin(u * 12)) * (1 - clamp((u - 2.3) / .4));
+    const k = back((u - .1) / .55); pin.visible = u > .1;
+    pin.position.set(PLACE.parked, .2 + (1 - k) * 12 + ease((u - 1.5) / .8) * 1.75, G); pin.scale.setScalar(.8);
+  }
+  const {x, z} = world.camera.position; pin.lookAt(x, pin.position.y, z); pin.rotation.y += .3 * Math.sin(t * 2);
+  for (const r of reds) r.lookAt(x, r.position.y, z);
+  world.render();
+}
+
 function street(t) {
-  show('street'); put('film', `/street/${name(Math.min(227, Math.round(t * FPS)))}`);
+  show('street'); drive(t);
   const found = t >= 6, u = t - 6;
   $('clock').textContent = found ? '' : LAPS[Math.floor(t / 2)];
   $('line').textContent = found ? 'או שפשוט יודעים איפה יש מקום.' : 'עוד סיבוב אחד.';
