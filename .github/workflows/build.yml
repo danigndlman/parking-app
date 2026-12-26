@@ -68,11 +68,7 @@ jobs:
           ONLY="-only-testing:ParkAndRideUITests/NightTests"
           if [ -n "$TESTS" ]; then ONLY=$(for t in $TESTS; do echo "-only-testing:ParkAndRideUITests/ParkAndRideUITests/$t"; done); fi
           xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
-            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult $ONLY || {
-              xcrun xcresulttool get test-results summary --path build/result.xcresult | grep -E 'failureText|testName'
-              sleep 15 # a crash report takes a moment
-              cp ~/Library/Logs/DiagnosticReports/ParkAndRide*.ips build/pictures/ || true
-              exit 1; }
+            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult $ONLY
       - name: Record a visit to the app
         if: matrix.part == 'tour'
         run: |
@@ -80,11 +76,22 @@ jobs:
           RECORDER=$!
           xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
             -destination "id=$UDID" -derivedDataPath build -quiet \
-            -only-testing:ParkAndRideUITests/TourTests || RESULT=$?
+            -resultBundlePath build/result.xcresult -only-testing:ParkAndRideUITests/TourTests || RESULT=$?
           kill -INT $RECORDER; wait $RECORDER || true
           split -b 45m build/tour.mp4 build/pictures/tour.mp4. # GitHub refuses files over 100 MB; join with cat
           ls -lh build/*.mp4 build/pictures
           exit ${RESULT:-0}
+      - name: Say why it failed
+        if: failure()
+        run: |
+          xcrun xcresulttool get test-results summary --path build/result.xcresult | grep -E 'failureText|testName' || true
+          sleep 15 # a crash report takes a moment
+          ls -lt ~/Library/Logs/DiagnosticReports | head -20
+          cp ~/Library/Logs/DiagnosticReports/ParkAndRide*.ips build/pictures/ || true
+          # Without a crash report the system closed the app, and its own log says why.
+          xcrun simctl spawn "$UDID" log show --last 20m --style compact --predicate \
+            '(process == "ParkAndRide" AND messageType >= 16) OR ((process == "runningboardd" OR process == "SpringBoard" OR process == "ReportCrash") AND eventMessage CONTAINS "parkandride" AND (eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash"))' \
+            | tail -400 | cut -c1-600 > build/pictures/log.txt || true
       - name: Keep the pictures on their own branch
         if: always()
         run: |
