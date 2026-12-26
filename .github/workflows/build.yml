@@ -27,6 +27,18 @@ jobs:
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
+      - name: Use Xcode 26 on an older Mac
+        if: startsWith(inputs.runner, 'macos-15')
+        run: | # the newest one that also has its simulator
+          for app in $(ls -d /Applications/Xcode_26*.app | sort -rV); do
+            export DEVELOPER_DIR="$app/Contents/Developer"
+            sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+            echo "$app $sdk"
+            if xcrun simctl list runtimes available | grep -q "iOS $sdk"; then
+              echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"; exit 0
+            fi
+          done
+          xcrun simctl list runtimes; exit 1
       - name: Test the parking and route logic
         if: matrix.part == 'start'
         run: swift test --package-path Packages/ParkingCore
