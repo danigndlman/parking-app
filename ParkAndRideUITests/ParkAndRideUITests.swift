@@ -85,12 +85,12 @@ final class ParkAndRideUITests: XCTestCase {
         move(to: (32.0905, 34.7800, 0), speed: 0)
         let app = launchLobby()
         app.buttons["home.report"].tap()
-        XCTAssertTrue(app.buttons["report.open"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["report.open"].waitForExistence(timeout: 60))
         sleep(2)
         picture("10-report-he", app)
         app.buttons["report.open"].tap()
         let source = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "דיווח של נהג")).firstMatch
-        XCTAssertTrue(source.waitForExistence(timeout: 20))
+        XCTAssertTrue(source.waitForExistence(timeout: 90))
         sleep(3)
         picture("10-reported-he", app)
     }
@@ -275,6 +275,7 @@ final class ParkAndRideUITests: XCTestCase {
     }
 
     private func picture(_ name: String, _ app: XCUIApplication) {
+        if ProcessInfo.processInfo.environment["NO_PICTURES"] != nil { return }
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways

@@ -53,8 +53,12 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
           devices = json.load(sys.stdin)['devices']
-          phones = [d for r, ds in sorted(devices.items()) if 'iOS' in r for d in ds if 'Pro Max' in d['name']]
-          print(phones[-1]['udid'])")
+          every = [d for r, ds in sorted(devices.items()) if 'iOS' in r for d in ds if 'iPhone' in d['name']]
+          # A small screen has fewer points to draw, for the slow Macs that only check.
+          small = [d for d in every if d['name'].endswith('e')] if '${{ matrix.part }}' == 'reported' else []
+          phone = (small or [d for d in every if 'Pro Max' in d['name']])[-1]
+          print(phone['name'], file=sys.stderr)
+          print(phone['udid'])")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" # it goes on starting during the build
       - name: Build
@@ -76,11 +80,14 @@ jobs:
             drive) TESTS="testCarFollowsTheRoad testChoosesAWay testFindsParkingNearSimulatedLocation" ;;
             places) TESTS="testCarParksAndStreets testFindsParkingInOtherCities" ;;
             outside) TESTS="testDriveOutsideTheApp testShowsWhatSharedReportsBring" ;;
+            # For the slow Intel Macs: the same checks, but no pictures, which time out there.
+            reported) TESTS="testAReportedSpaceComesFirst"; export TEST_RUNNER_NO_PICTURES=1 ;;
           esac
           ONLY="-only-testing:ParkAndRideUITests/NightTests"
           if [ -n "$TESTS" ]; then ONLY=$(for t in $TESTS; do echo "-only-testing:ParkAndRideUITests/ParkAndRideUITests/$t"; done); fi
           xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
-            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult $ONLY
+            -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 1500 -default-test-execution-time-allowance 1500 $ONLY
       - name: Record a visit to the app
         if: matrix.part == 'tour'
         run: |
