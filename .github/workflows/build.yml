@@ -69,7 +69,10 @@ jobs:
           if [ -n "$TESTS" ]; then ONLY=$(for t in $TESTS; do echo "-only-testing:ParkAndRideUITests/ParkAndRideUITests/$t"; done); fi
           xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
             -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult $ONLY || {
-              xcrun xcresulttool get test-results summary --path build/result.xcresult | grep -E 'failureText|testName'; exit 1; }
+              xcrun xcresulttool get test-results summary --path build/result.xcresult | grep -E 'failureText|testName'
+              sleep 15 # a crash report takes a moment
+              cp ~/Library/Logs/DiagnosticReports/ParkAndRide*.ips build/pictures/ || true
+              exit 1; }
       - name: Record a visit to the app
         if: matrix.part == 'tour'
         run: |
