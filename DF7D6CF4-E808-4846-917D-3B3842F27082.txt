@@ -1,0 +1,4 @@
+Query chain:
+ →Find: Target Application 'com.danigendelman.parkandride'
+  ↪︎Find: Descendants matching type Button
+    ↪︎Find: Elements matching predicate '"home.navigate" IN identifiers'

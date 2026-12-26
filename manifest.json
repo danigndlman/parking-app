@@ -1,0 +1,71 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "787D9081-80D0-4C21-A879-91FAC5B6D73E.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"search.field\" TextField`_0_9722F81D-85DB-4BD8-BF44-1AED64F2801D.txt",
+        "timestamp" : 1798252157.229
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "566C21B9-C1AD-4E95-B1AB-2B4F2D49AC05",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-26 at 02.29.11 AM",
+        "timestamp" : 1798252151.148
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "30DD320B-C5D6-4229-8F8A-C27570B98759",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-26 at 02.28.56 AM",
+        "timestamp" : 1798252136.442
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "21601412-6A31-4F7B-82FB-0884E5DBCEB0",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-26 at 02.28.43 AM",
+        "timestamp" : 1798252123.842
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "BF22EC2B-6BC7-4DFE-AAF0-76A72D5BEA02",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-12-26 at 02.28.29 AM",
+        "timestamp" : 1798252109.252
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "DF7D6CF4-E808-4846-917D-3B3842F27082.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"home.navigate\" Button`_0_7ED2812B-809A-49C1-86D5-8A906B3DD31E.txt",
+        "timestamp" : 1798252069.8
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "1A180EE2-24FC-4165-922D-B82A2A5F3FFC.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-12-26 at 02.25.53 AM.mp4",
+        "timestamp" : 1798251953.153
+      }
+    ],
+    "testIdentifier" : "TourTests/testTour()",
+    "testIdentifierURL" : "test://com.apple.xcode/ParkAndRide/ParkAndRideUITests/TourTests/testTour"
+  }
+]

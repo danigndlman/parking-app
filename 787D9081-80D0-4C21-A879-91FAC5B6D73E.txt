@@ -1,0 +1,4 @@
+Query chain:
+ →Find: Target Application 'com.danigendelman.parkandride'
+  ↪︎Find: Descendants matching type TextField
+    ↪︎Find: Elements matching predicate '"search.field" IN identifiers'
