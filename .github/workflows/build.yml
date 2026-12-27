@@ -50,6 +50,7 @@ jobs:
           "$RUNNER_TEMP/xcodegen/bin/xcodegen"
       - name: Pick a simulator in central Tel Aviv
         run: |
+          sudo systemsetup -settimezone Asia/Jerusalem > /dev/null 2>&1 || true # the simulator takes the Mac's
           UDID=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
           devices = json.load(sys.stdin)['devices']
@@ -114,7 +115,8 @@ jobs:
           text = text.replace('<TestAction', '<TestAction systemAttachmentLifetime = "keepAlways" preferredScreenCaptureFormat = "screenRecording"', 1)
           open(path, 'w').write(text)
           PATCH
-          xcrun simctl status_bar "$UDID" override --time 12:30 --batteryState charged --batteryLevel 100 --wifiBars 3
+          # The clock stands still, at the time when the drive begins, so that it agrees with the time of arrival.
+          xcrun simctl status_bar "$UDID" override --time "$(date -v+5M +%H:%M)" --batteryState charged --batteryLevel 100 --wifiBars 3
           # Without this the first keyboard opens with a lesson that covers it.
           xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           export TEST_RUNNER_SLOW=5
