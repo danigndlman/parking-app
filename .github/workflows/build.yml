@@ -54,8 +54,9 @@ jobs:
           import json, sys
           devices = json.load(sys.stdin)['devices']
           every = [d for r, ds in sorted(devices.items()) if 'iOS' in r for d in ds if 'iPhone' in d['name']]
-          # A small screen has fewer points to draw, for the slow Macs that only check.
-          small = [d for d in every if d['name'].endswith('e')] if '${{ matrix.part }}' == 'reported' else []
+          # A small screen has fewer points to draw, for the slow Macs.
+          slow = '${{ matrix.part }}' == 'reported' or '${{ matrix.part }}' == 'tour' and 'intel' in '${{ inputs.runner }}'
+          small = [d for d in every if d['name'].endswith('e')] if slow else []
           phone = (small or [d for d in every if 'Pro Max' in d['name']])[-1]
           print(phone['name'], file=sys.stderr)
           print(phone['udid'])")
@@ -89,7 +90,7 @@ jobs:
             -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult \
             -test-timeouts-enabled YES -maximum-test-execution-time-allowance 1500 -default-test-execution-time-allowance 1500 $ONLY
       - name: Record a visit to the app
-        if: matrix.part == 'tour'
+        if: matrix.part == 'tour' && !contains(inputs.runner, 'intel')
         run: |
           xcrun simctl io "$UDID" recordVideo --force build/tour.mp4 &
           RECORDER=$!
@@ -100,6 +101,26 @@ jobs:
           split -b 45m build/tour.mp4 build/pictures/tour.mp4. # GitHub refuses files over 100 MB; join with cat
           ls -lh build/*.mp4 build/pictures
           exit ${RESULT:-0}
+      - name: Record a visit to the app on a slow Mac
+        # There simctl gets a picture every other second, and the test's own recording eight a second.
+        # The app moves more slowly to make up for it: speed that video up by SLOW.
+        if: matrix.part == 'tour' && contains(inputs.runner, 'intel')
+        run: |
+          python3 - <<'PATCH'
+          import glob, re
+          path = glob.glob('ParkAndRide.xcodeproj/xcshareddata/xcschemes/ParkAndRide.xcscheme')[0]
+          text = open(path).read()
+          text = re.sub(r'\s*(systemAttachmentLifetime|preferredScreenCaptureFormat) = "\w+"', '', text)
+          text = text.replace('<TestAction', '<TestAction systemAttachmentLifetime = "keepAlways" preferredScreenCaptureFormat = "screenRecording"', 1)
+          open(path, 'w').write(text)
+          PATCH
+          xcrun simctl status_bar "$UDID" override --time 12:30 --batteryState charged --batteryLevel 100 --wifiBars 3
+          # Without this the first keyboard opens with a lesson that covers it.
+          xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          export TEST_RUNNER_SLOW=5
+          xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
+            -destination "id=$UDID" -derivedDataPath build -quiet \
+            -resultBundlePath build/result.xcresult -only-testing:ParkAndRideUITests/TourTests
       - name: Say why it failed
         if: failure()
         run: |
@@ -116,6 +137,7 @@ jobs:
         run: |
           xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/pictures || true
           cd build/pictures
+          find . -name '*.mp4' -size +90M -exec split -b 45m {} {}. \; -delete
           git init -q -b "pictures-${{ matrix.part }}"
           git add .
           git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA}"

@@ -5,7 +5,7 @@ import XCTest
 /// moves in slow motion, because a simulator cannot draw every frame in time, and the video is
 /// sped up again by the same factor.
 final class TourTests: XCTestCase {
-    private let slowness = 3.0
+    private let slowness = Double(ProcessInfo.processInfo.environment["SLOW"] ?? "") ?? 3
 
     func testTour() {
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 32.0704, longitude: 34.7737))
@@ -28,10 +28,10 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(app.buttons["nav.savePark"].waitForExistence(timeout: 700))
         rest(4)
         app.buttons["nav.savePark"].tap()
-        XCTAssertTrue(app.buttons["home.report"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["home.report"].waitForExistence(timeout: 90))
         rest(2)
         app.buttons["home.report"].tap()
-        XCTAssertTrue(app.buttons["report.open"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["report.open"].waitForExistence(timeout: 60))
         rest(2.5)
         app.buttons["report.open"].tap()
         rest(4)
@@ -42,10 +42,10 @@ final class TourTests: XCTestCase {
     private func searchDestination(_ app: XCUIApplication) {
         app.buttons["home.search"].tap()
         let field = app.textFields["search.field"]
-        guard field.waitForExistence(timeout: 5) else { return }
+        guard field.waitForExistence(timeout: 30) else { return }
         field.typeText("דיזנגוף סנטר")
         let result = app.buttons["search.result"].firstMatch
-        if result.waitForExistence(timeout: 10) {
+        if result.waitForExistence(timeout: 30) {
             rest(1)
             result.tap()
         }
