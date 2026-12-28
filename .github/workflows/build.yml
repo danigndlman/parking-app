@@ -94,8 +94,8 @@ jobs:
           if [ -n "$TESTS" ]; then ONLY=$(for t in $TESTS; do echo "-only-testing:ParkAndRideUITests/ParkAndRideUITests/$t"; done); fi
           # What the app is busy with, twice a minute. When it stops answering, these files say where.
           mkdir -p build/samples
-          (while sleep 30; do sample ParkAndRide 1 20 -mayDie -file "build/samples/$(date +%H%M%S).txt" > /dev/null 2>&1; done) &
-          trap "kill $! 2> /dev/null" EXIT
+          (while sleep 30; do sample ParkAndRide 1 20 -mayDie -file "build/samples/$(date +%H%M%S).txt" > /dev/null 2>&1 || true; done) &
+          trap "kill $! 2> /dev/null || true" EXIT
           xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
             -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult \
             -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 -default-test-execution-time-allowance 900 $ONLY
