@@ -87,6 +87,12 @@ def welcome():
 
 
 def lobby():
+    try:  # Google's own question about exact location
+        x, y = find("Turn on", 12)
+        shot("01-google-asks")
+        adb("shell", "input", "tap", str(x), str(y))
+    except LookupError:
+        pass
     for _ in range(4):
         here(32.0704, 34.7737)
         time.sleep(2)

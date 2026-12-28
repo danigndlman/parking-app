@@ -22,7 +22,7 @@ The keys go in `.env`, which is not committed. All of them may be known to anyon
 ## Checks
 - `npm run check`: types and rules. `bash supabase/tests/reports.sh`: who may do what in the database, in a throwaway Postgres.
 - `tools/visit.cjs` walks through the web version and keeps a picture of every screen, in both languages, by day and by night.
-- The workflow `mobile.yml` builds the Android install file and walks through it on an emulator. Both land on the branch `android-build`. The file is signed with the key that every new React Native project has: good for trying, never for a store.
+- The workflow `mobile.yml` builds the Android install file (branch `android-build`) and walks through it on an emulator (branch `android-pictures-36`). `mobile-iphone.yml` lets the app walk by itself on a simulated iPhone (branch `iphone-pictures`). The file is signed with the key that every new React Native project has: good for trying, never for a store.
 
 ## Gotchas
 - The reading direction comes from `InLanguage`, not from the phone. A React Native `Modal` would fall out of it, so sheets are views (`SheetPage`).

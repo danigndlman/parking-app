@@ -126,8 +126,10 @@ export async function locate() {
     const last = await Location.getLastKnownPositionAsync({ maxAge: 120_000 }).catch(() => null);
     if (last) moveTo(last.coords);
     watch?.remove();
-    watch = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 3, timeInterval: 1000 },
-      ({ coords }) => { if (!isSimulated) moveTo(coords); });
+    const how = { accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 3, timeInterval: 1000 };
+    const heard: Location.LocationCallback = ({ coords }) => { if (!isSimulated) moveTo(coords); };
+    // Android may offer to switch on Google's exact location. Whoever says no still gets what the phone knows.
+    watch = await Location.watchPositionAsync(how, heard).catch(() => Location.watchPositionAsync({ ...how, mayShowUserSettingsDialog: false }, heard));
   } catch {
     set({ isLocating: false });
   }
