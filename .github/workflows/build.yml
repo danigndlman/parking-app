@@ -80,6 +80,7 @@ jobs:
           mkdir -p build/pictures
       - name: Run on the simulator
         if: matrix.part != 'tour'
+        timeout-minutes: 48 # so that a test that hangs leaves time to say why
         run: |
           case ${{ matrix.part }} in
             start) TESTS="testMainFlowInHebrew testMainFlowInEnglish testAReportedSpaceComesFirst testChangesSettingsAndCar testDetails" ;;
@@ -97,7 +98,7 @@ jobs:
           trap "kill $! 2> /dev/null" EXIT
           xcodebuild test-without-building -project ParkAndRide.xcodeproj -scheme ParkAndRide \
             -destination "id=$UDID" -derivedDataPath build -quiet -resultBundlePath build/result.xcresult \
-            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 1500 -default-test-execution-time-allowance 1500 $ONLY
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 -default-test-execution-time-allowance 900 $ONLY
       - name: Record a visit to the app
         if: matrix.part == 'tour' && !contains(inputs.runner, 'intel')
         run: |
