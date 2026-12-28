@@ -35,6 +35,7 @@ export default function App() {
 
   useEffect(() => { load(); }, []);
   useEffect(() => { if (isReady) SplashScreen.hideAsync().catch(() => {}); }, [isReady]);
+  useEffect(() => { if (isReady && process.env.EXPO_PUBLIC_WALK === '1') require('./src/walk').walk(); }, [isReady]);
   useEffect(() => {
     if (!isReady || !isWelcomed) return;
     locate();

@@ -1,0 +1,41 @@
+name: The shared app on a simulated iPhone
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        default: macos-26
+
+permissions:
+  contents: write # the pictures are kept on a branch of their own
+
+concurrency:
+  group: mobile-iphone ${{ inputs.runner }}
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 90
+    defaults: { run: { working-directory: mobile } }
+    env: { EXPO_PUBLIC_DEMO: '1', EXPO_PUBLIC_WALK: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci && npm run page
+      - run: npx expo prebuild -p ios
+      - name: Build
+        run: |
+          cd ios
+          mkdir -p "$RUNNER_TEMP/out"
+          space=$(ls -d *.xcworkspace)
+          xcodebuild -workspace "$space" -scheme "${space%.xcworkspace}" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet > "$RUNNER_TEMP/out/build.txt" 2>&1 \
+            || { grep -E "error|rror:" "$RUNNER_TEMP/out/build.txt" | head -40; exit 1; }
+      - name: Visit
+        timeout-minutes: 20
+        run: bash tools/iphone-visit.sh ios/build/Build/Products/Release-iphonesimulator/*.app "$RUNNER_TEMP/out"
+      - name: Keep the pictures
+        if: always()
+        run: bash tools/keep.sh "$RUNNER_TEMP/out" iphone-pictures
+        env: { TOKEN: '${{ github.token }}' }
