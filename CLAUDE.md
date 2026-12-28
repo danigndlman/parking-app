@@ -2,6 +2,8 @@
 
 iPhone app that finds parking on the street and in car parks, and shows how full they are: green for room, orange for a few spaces, red for full. It navigates there and moves on to the next place when it is taken. Hebrew and English.
 
+There are two apps. `mobile/` is one app for iPhone and Android (React Native, Expo) begun on 2026-12-28 when the person asked for both phones; its rules are in `mobile/README.md`. The rest of this file is about the SwiftUI app, which stays as it is. The rules about levels, prices, texts and the look hold for both.
+
 ## Core principles
 - Native SwiftUI, iOS 17 and later, iPhone only, portrait. SF Symbols, and Rubik for all text (`Font.app`), the letters of the logo. In code, where `&` is not allowed, the name is `ParkAndRide`, and `parkandride` in the bundle id.
 - No accounts, no analytics, no third-party packages. Maps and routes come from MapKit.
