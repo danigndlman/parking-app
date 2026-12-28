@@ -1,0 +1,31 @@
+{
+ "result": {
+  "type": "object",
+  "value": {
+   "agent": "Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36",
+   "size": [
+    824,
+    1830,
+    412,
+    915
+   ],
+   "ratio": 2.625,
+   "style": true,
+   "loaded": true,
+   "layers": 23,
+   "tiles": true,
+   "lost": false,
+   "problem": 0,
+   "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+   "maker": "WebKit WebGL",
+   "points": [
+    "12,33,71,255",
+    "29,58,113,255",
+    "29,58,113,255",
+    "20,40,77,255",
+    "12,33,71,255"
+   ],
+   "errors": []
+  }
+ }
+}
