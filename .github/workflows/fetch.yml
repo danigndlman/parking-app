@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           mkdir out && cd out
-          for pair in query:raw carparks:carparks places:places; do
+          for pair in towns:towns pois:pois; do
             for i in 1 2 3; do
               curl -sS --fail --compressed -A "honim-build" https://overpass-api.de/api/interpreter --data-urlencode "data@../${pair%%:*}.txt" -o "${pair##*:}.json" && break
               sleep 30

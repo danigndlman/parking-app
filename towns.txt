@@ -1,0 +1,1 @@
+[out:json][timeout:50];area["ISO3166-1"="IL"][admin_level=2]->.a;(node[place~"^(city|town|village|suburb|neighbourhood|hamlet)$"](area.a););out;
