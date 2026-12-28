@@ -1,0 +1,23 @@
+html,body,#map{margin:0;height:100%;overflow:hidden;background:#dbe5f3;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body.night,body.night #map{background:#0c2147}
+.pin{cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,16,50,.35))}
+.pin::after{content:"";position:absolute;inset:-9px}
+.pin.covered{visibility:hidden}
+.hop{position:relative;display:block;transform-origin:50% 100%;animation:land .5s cubic-bezier(.3,1.5,.5,1) both}
+.hop svg{display:block}
+.known:not(.chosen) .hop{animation:none}
+@keyframes land{from{transform:scale(.05);opacity:0}}
+/* Behind the pin, to its right. */
+.plate{position:absolute;top:9px;left:50%;padding:0 14px 0 36px;height:32px;border:2px solid #fff;border-radius:11px;background:#002a66;color:#fff;font:700 17px/32px Rubik,system-ui,sans-serif;white-space:nowrap}
+.hop svg{position:relative}
+.tag{padding:8px;cursor:pointer;z-index:10}
+.tag span{display:block;padding:4px 12px;border:2px solid #fff;border-radius:11px;background:#002a66;color:#fff;font:700 17px/24px Rubik,system-ui,sans-serif;white-space:nowrap}
+.tag.chosen span{background:#fff;color:#002458;border-color:#0b62dc}
+.badge{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#002a66;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,16,50,.4);z-index:6}
+.badge.flag{background:#fff;border-color:#002458}
+.waves{width:0;height:0;z-index:0;pointer-events:none}
+.waves i{position:absolute;left:-190px;top:-130px;width:380px;height:260px;border:3px solid #0b62dc;border-radius:50%;background:rgba(11,98,220,.1);opacity:0;animation:wave 2.1s ease-out infinite}
+.waves i:nth-child(2){animation-delay:.7s}.waves i:nth-child(3){animation-delay:1.4s}
+@keyframes wave{0%{transform:scale(.06);opacity:.9}100%{transform:scale(1);opacity:0}}
+.maplibregl-ctrl-top-left{top:var(--credit,0)}
+@media (prefers-reduced-motion:reduce){.hop{animation:none}}

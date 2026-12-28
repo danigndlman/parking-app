@@ -1,0 +1,9 @@
+{
+ "ios": {
+  "CFBundleDisplayName": "Park & Ride",
+  "NSLocationWhenInUseUsageDescription": "Your location is used to find parking around you and to navigate there."
+ },
+ "android": {
+  "app_name": "Park & Ride"
+ }
+}

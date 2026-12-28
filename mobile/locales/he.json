@@ -1,0 +1,9 @@
+{
+ "ios": {
+  "CFBundleDisplayName": "חונים ונוסעים",
+  "NSLocationWhenInUseUsageDescription": "המיקום משמש למציאת חניה סביבך ולניווט אליה."
+ },
+ "android": {
+  "app_name": "חונים ונוסעים"
+ }
+}
