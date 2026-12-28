@@ -114,6 +114,10 @@ def search():
     tap("home.search")
     time.sleep(3)
     # `input text` knows only Latin letters. The English names are in the list too.
+    # The first letter can get lost while the keyboard opens, so one is typed and deleted before.
+    adb("shell", "input", "text", "a")
+    time.sleep(2)
+    adb("shell", "input", "keyevent", "67", "67")
     adb("shell", "input", "text", "dizengoff")
     time.sleep(4)
     shot("05-search")
