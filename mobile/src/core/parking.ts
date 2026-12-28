@@ -71,24 +71,27 @@ export function addReport(board: Report[], report: Report): Report[] {
 const names = (spot: Spot) => [spot.name, spot.otherName].filter(Boolean) as string[];
 const latest = (reports: Report[]) => reports.reduce<Report | undefined>((a, b) => (a && a.time >= b.time ? a : b), undefined);
 
+/** A street goes on, but a car park is in one place, and many of them share a name. */
+const reachOf = (spot: Spot) => (isCarPark(spot) ? 30 : reach);
+
 /** How full a street is near `places`, by the newest report. */
-export function readingOn(board: Report[], street: string[], places: Coordinate[], now: number): Reading | undefined {
+export function readingOn(board: Report[], street: string[], places: Coordinate[], now: number, within = reach): Reading | undefined {
   const found = latest(board.filter(report => report.kind !== 'leaving' && isCurrent(readingOf(report), now)
-    && street.includes(report.street) && places.some(place => distance(place, report.at) <= reach)));
+    && street.includes(report.street) && places.some(place => distance(place, report.at) <= within)));
   return found && readingOf(found);
 }
 
-/** The streets with what drivers say about them, and the places only drivers know. */
-export function withReports(streets: Spot[], board: Report[], centre: Coordinate, radius: number, now: number): Spot[] {
-  const known = streets.map(street => {
-    const reading = readingOn(board, names(street), [street.at], now);
-    return reading ? { ...street, reading } : street;
+/** The streets and car parks with what drivers say about them, and the places only drivers know. */
+export function withReports(places: Spot[], board: Report[], centre: Coordinate, radius: number, now: number): Spot[] {
+  const known = places.map(spot => {
+    const reading = readingOn(board, names(spot), [spot.at], now, reachOf(spot));
+    return reading && !(spot.reading && spot.reading.at > reading.at) ? { ...spot, reading } : spot;
   });
   const extra = board.filter(report => {
     if (!isCurrent(readingOf(report), now) || distance(report.at, centre) > radius) return false;
     // The driver is not sent to the space they are leaving.
     if (report.kind === 'leaving') return !report.isMine;
-    return !streets.some(street => names(street).includes(report.street) && distance(street.at, report.at) <= reach)
+    return !places.some(spot => names(spot).includes(report.street) && distance(spot.at, report.at) <= reachOf(spot))
       && !board.some(other => other.kind !== 'leaving' && other.street === report.street && other.time > report.time
         && distance(other.at, report.at) <= reach);
   });

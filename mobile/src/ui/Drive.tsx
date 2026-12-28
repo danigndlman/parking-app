@@ -4,7 +4,7 @@ import { BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Turn } from '../core/route';
 import { metres, minutes } from '../i18n';
-import { arrivalTime, change, Drive, endDrive, park, recentre, report, reroute, takenNext, useStore } from '../store';
+import { arrivalTime, Drive, endDrive, park, recentre, report, reroute, setVoice, takenNext, useStore } from '../store';
 import { colours, levelColour, levelInk } from '../theme';
 import { Action, Icon, IconName, levelIcon, RoundButton, Tap, Txt, useSay } from './kit';
 import { levelText } from './Lobby';
@@ -33,6 +33,12 @@ export function DriveScreen({ drive, onTop, onBottom }: { drive: Drive; onTop: (
     const back = BackHandler.addEventListener('hardwareBackPress', () => { setReporting(false); return true; });
     return () => back.remove();
   }, []);
+  // A forgotten arrival screen must not keep the phone awake in the driver's pocket.
+  useEffect(() => {
+    if (!hasArrived) return;
+    const timer = setTimeout(endDrive, 600_000);
+    return () => clearTimeout(timer);
+  }, [hasArrived]);
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -67,7 +73,7 @@ export function DriveScreen({ drive, onTop, onBottom }: { drive: Drive; onTop: (
           </View>
           <View style={{ flex: 1 }} pointerEvents="none" />
           {!isFollowing && <RoundButton icon="crosshairs-gps" size={54} color={colours.paint} ink={colours.curb} label={say('nav.recenter')} onPress={recentre} />}
-          <RoundButton icon={voice ? 'volume-high' : 'volume-off'} size={54} label={say(voice ? 'nav.mute' : 'nav.unmute')} onPress={() => change({ voice: !voice })} />
+          <RoundButton icon={voice ? 'volume-high' : 'volume-off'} size={54} label={say(voice ? 'nav.mute' : 'nav.unmute')} onPress={() => setVoice(!voice)} />
           <RoundButton icon="bullhorn" size={54} label={say('report.quick')} onPress={() => setReporting(!isReporting)} />
         </View>
         <View style={[styles.bottom, { paddingBottom: Math.max(16, insets.bottom + 8) }]}>

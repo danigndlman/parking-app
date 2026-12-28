@@ -3,12 +3,12 @@ import atlasFile from '../assets/data/parking-atlas.json';
 import placesFile from '../assets/data/places.json';
 import streetFile from '../assets/data/street-parking.json';
 import { Atlas, StreetMap } from '../src/core/atlas';
-import { cityCovers, readCity } from '../src/core/city';
+import { cityCovers, joinCity, readCity } from '../src/core/city';
 import { distance, moved } from '../src/core/geo';
 import {
   addReport, cellsAround, current, isCurrent, nextSpot, rank, readingOn, readShared, Report, SharedReport, Spot, spread, withReports,
 } from '../src/core/parking';
-import { announce, follow, lengths, readTrip, Route, Spoken, unpack } from '../src/core/route';
+import { announce, follow, lengths, readTrip, Route, Spoken, strays, unpack } from '../src/core/route';
 import { readPlaces, SearchIndex } from '../src/core/search';
 import words from '../src/words.json';
 import { metres, speaker } from '../src/i18n';
@@ -64,6 +64,20 @@ describe('reports', () => {
     expect(withReports([], [report({ kind: 'leaving' })], here, 500, now)).toHaveLength(1);
     expect(withReports([], [report({ kind: 'leaving', isMine: true })], here, 500, now)).toHaveLength(0);
   });
+  it('about a car park colour that car park, and add no second place on top of it', () => {
+    const lot = spot('lot', 0, { kind: 'carPark', name: 'חניון' }), other = spot('other', 100, { kind: 'carPark', name: 'חניון' });
+    const found = withReports([lot, other], [report({ kind: 'full', street: 'חניון' })], here, 500, now);
+    expect(found.map(({ id, reading }) => [id, reading?.level])).toEqual([['lot', 'full'], ['other', undefined]]);
+  });
+  it('do not replace what the city said later', () => {
+    const lot = spot('lot', 0, { kind: 'carPark', reading: { level: 'open', at: now - minute, source: 'city' } });
+    expect(withReports([lot], [report({ street: 'lot', kind: 'full', time: now - 2 * minute })], here, 500, now)[0].reading?.level).toBe('open');
+    expect(withReports([lot], [report({ street: 'lot', kind: 'full' })], here, 500, now)[0].reading?.level).toBe('full');
+  });
+  it('about the street beside a car park say nothing about the car park', () => {
+    const found = withReports([spot('lot', 0, { kind: 'carPark' })], [report({ street: 'אלנבי', kind: 'full' })], here, 500, now);
+    expect(found.map(({ name, reading }) => [name, reading?.level])).toEqual([['אלנבי', 'full'], ['lot', undefined]]);
+  });
   it('from other phones are checked', () => {
     const raw: SharedReport = { id: 'x', latitude: 32, longitude: 34, street: 'אלנבי', kind: 'few', reported_at: new Date(now).toISOString() };
     expect(readShared(raw, now)?.kind).toBe('few');
@@ -87,6 +101,12 @@ describe('Tel Aviv', () => {
     expect(() => readCity({ error: {} })).toThrow();
     expect(cityCovers(here)).toBe(true);
     expect(cityCovers({ latitude: 31.78, longitude: 35.22 })).toBe(false);
+  });
+  it('takes the place of the same car parks in the atlas, also when its list comes late', () => {
+    const lots = [spot('a', 0, { kind: 'carPark' }), spot('b', 300, { kind: 'carPark' })];
+    const city = [spot('city|1', 20, { kind: 'carPark' })];
+    expect(joinCity(city, lots).map(({ id }) => id)).toEqual(['city|1', 'b']);
+    expect(joinCity(city, joinCity(city, lots)).map(({ id }) => id)).toEqual(['city|1', 'b']);
   });
 });
 
@@ -133,6 +153,16 @@ describe('the way', () => {
     expect(progress.toManeuver).toBeCloseTo(150, 0);
     expect(progress.heading).toBeCloseTo(0, 0);
     expect(follow(route, path[3]).remaining).toBeCloseTo(0, 0);
+  });
+  it('is lost after three good positions away from it, not by a weak signal or a parked car', () => {
+    const away = follow(route, moved(here, 90, 270));
+    const after = (accuracy: number, speed: number) => [1, 2, 3].reduce(count => strays(count, away, accuracy, speed), 0);
+    expect(after(10, 8)).toBe(3);
+    expect(after(200, 8)).toBe(0);
+    expect(after(10, 0.5)).toBe(0);
+    // Between 45 m and what the signal can tell apart.
+    expect(after(59, 8)).toBe(3);
+    expect(strays(2, follow(route, path[1]), 10, 8)).toBe(0);
   });
   it('says each turn once ahead and once at the turn', () => {
     let state: Spoken = { ahead: false, now: false };

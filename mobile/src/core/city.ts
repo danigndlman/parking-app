@@ -30,5 +30,9 @@ export function readCity(answer: any): Spot[] {
   });
 }
 
-export const cityNear = (spots: Spot[], centre: Coordinate, radius: number, now: number) =>
+/** The city's car parks, and the others that are not the same ones under another name. */
+export const joinCity = (city: Spot[], lots: Spot[]): Spot[] =>
+  [...city, ...lots.filter(lot => city.every(other => other.id !== lot.id && distance(other.at, lot.at) > 60))];
+
+export const cityNear =(spots: Spot[], centre: Coordinate, radius: number, now: number) =>
   spots.filter(spot => distance(spot.at, centre) <= radius).map(spot => current(spot, now));

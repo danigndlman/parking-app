@@ -5,10 +5,10 @@ import { create } from 'zustand';
 import { Atlas, Stretch } from './core/atlas';
 import { bearing, Coordinate, distance } from './core/geo';
 import {
-  addReport, hasRoom, isTaken, nextSpot, rank, readingOn, Report, Spot, Taken, takenLifetime, withReports,
+  addReport, hasRoom, isCurrent, isTaken, nextSpot, rank, readingOf, readingOn, Report, Spot, Taken, takenLifetime, withReports,
 } from './core/parking';
-import { announce, follow, placeAt, Progress, Route, Spoken } from './core/route';
-import { cityNear } from './core/city';
+import { announce, follow, placeAt, Progress, Route, Spoken, strays } from './core/route';
+import { cityNear, joinCity } from './core/city';
 import { clock, Language, metres, Say, speaker } from './i18n';
 import { atlas, cityCarParks, streetMap } from './services/data';
 import { forgetReminder, remind } from './services/reminder';
@@ -32,6 +32,9 @@ type Saved = {
   favourites: Place[];
   recent: Place[];
   parked?: Parked;
+  /** Reports and places without room are short-lived, but closing the app does not make them untrue. */
+  board: Report[];
+  taken: Taken;
 };
 
 export type Drive = {
@@ -59,8 +62,6 @@ type State = Saved & {
   carParks: Spot[];
   kerbs: Stretch[];
   spots: Spot[];
-  board: Report[];
-  taken: Taken;
   times: Record<string, number>;
   filter: Filter;
   onlyRoom: boolean;
@@ -95,7 +96,7 @@ export const say: Say = (...words) => speaker(languageOf(get()))(...words);
 // What stays on the phone
 
 const savedKey = 'saved';
-const savedParts: (keyof Saved)[] = ['language', 'voice', 'car', 'isWelcomed', 'home', 'work', 'favourites', 'recent', 'parked'];
+const savedParts: (keyof Saved)[] = ['language', 'voice', 'car', 'isWelcomed', 'home', 'work', 'favourites', 'recent', 'parked', 'board', 'taken'];
 
 export async function load() {
   try {
@@ -135,13 +136,20 @@ export async function locate() {
   }
 }
 
-function moveTo(coords: { latitude: number; longitude: number; heading?: number | null; speed?: number | null }) {
+/** The app is on the screen again, perhaps from the phone's settings, where the location was allowed. */
+export async function resume() {
+  tick();
+  if (get().isDenied && (await Location.getForegroundPermissionsAsync().catch(() => undefined))?.granted) locate();
+}
+
+function moveTo(coords: { latitude: number; longitude: number; heading?: number | null; speed?: number | null; accuracy?: number | null }) {
   const here = { latitude: coords.latitude, longitude: coords.longitude };
   const isMoving = (coords.speed ?? 0) > 1.5 && (coords.heading ?? -1) >= 0;
-  const isFirst = !get().here;
   set({ here, isLocating: false, heading: isMoving ? coords.heading! : get().heading });
-  if (get().drive) return void advance(here, Math.max(0, coords.speed ?? 0));
-  if (isFirst && !get().centre) find(here);
+  const { drive, centre, destination, isMapArea, isSearching, sheet, movedTo } = get();
+  if (drive) return advance(here, Math.max(0, coords.speed ?? 0), coords.accuracy ?? 10);
+  // What is near changes on the way. A chosen area stays, and nothing changes under an open sheet or a finger on the map.
+  if (!centre || (!destination && !isMapArea && !isSearching && !sheet && !movedTo && distance(centre, here) > 300)) find(here);
 }
 
 // Finding
@@ -164,10 +172,10 @@ export async function find(centre: Coordinate, destination?: Place, isMapArea = 
   refresh();
   const [city] = await Promise.all([cityCarParks(centre), hear(centre)]);
   if (mine !== search) return;
-  const near = cityNear(city, centre, reportReach, Date.now());
-  set({ carParks: [...near, ...lots.filter(lot => near.every(other => distance(other.at, lot.at) > 60))], isSearching: false });
+  set({ carParks: joinCity(cityNear(city, centre, reportReach, Date.now()), lots), isSearching: false });
   refresh();
-  choose(visible(get())[0]?.id);
+  // The city's list can take seconds. Whoever chose a place in the meantime keeps it.
+  if (!spotOf(get())) choose(visible(get())[0]?.id);
   await loadTimes(mine);
 }
 
@@ -184,11 +192,13 @@ async function loadTimes(mine: number) {
 
 /** Puts the places in order again: a report came, or a level has become too old. */
 export function refresh() {
-  const { streets, carParks, board, centre, taken, order, times } = get();
+  const { streets, carParks, centre, taken, order, times } = get(), now = Date.now();
+  // The privacy text promises that old reports are deleted, not just hidden.
+  const board = get().board.filter(report => isCurrent(readingOf(report), now));
+  if (board.length < get().board.length) set({ board });
   if (!centre) return;
-  const now = Date.now();
-  const all = [...withReports(streets, board, centre, reportReach, now), ...cityNear(carParks, centre, Infinity, now)];
-  set({ spots: rank(all, centre, taken, now, order, times) });
+  const all = [...streets, ...cityNear(carParks, centre, Infinity, now)];
+  set({ spots: rank(withReports(all, board, centre, reportReach, now), centre, taken, now, order, times) });
 }
 
 async function hear(centre: Coordinate) {
@@ -204,12 +214,11 @@ async function hear(centre: Coordinate) {
 
 /** Every 20 seconds while the app is open. */
 export async function tick() {
-  const { centre, carParks } = get();
+  const { centre } = get();
   if (!centre) return;
   const [city] = await Promise.all([cityCarParks(centre), hear(centre)]);
-  if (!get().centre || get().centre !== centre) return;
-  const fresh = new Map(city.map(spot => [spot.id, spot]));
-  set({ carParks: carParks.map(spot => fresh.get(spot.id) ?? spot) });
+  if (get().centre !== centre || get().isSearching) return;
+  set({ carParks: joinCity(cityNear(city, centre, reportReach, Date.now()), get().carParks) });
   refresh();
 }
 
@@ -286,12 +295,15 @@ export function streetHere(at: Coordinate): string | undefined {
 }
 
 export async function report(kind: Report['kind'], about?: Spot): Promise<Sent | undefined> {
-  const { here } = get();
-  const at = about?.at ?? here;
+  const { here, parked } = get();
+  // Whoever walks back to the car may report on the way, so the saved place is the better one.
+  const left = kind === 'leaving' && !about ? parked : undefined;
+  const at = about?.at ?? left?.at ?? here;
   if (!at) return void tell(say('car.noLocation'));
   const made: Report = {
-    id: newId(), kind, at, street: about?.name ?? streetHere(at) ?? say('report.unnamed'), time: Date.now(), isMine: true,
+    id: newId(), kind, at, street: about?.name ?? left?.street ?? streetHere(at) ?? say('report.unnamed'), time: Date.now(), isMine: true,
   };
+  if (left) unpark();
   set({ board: addReport(get().board, made), sheet: undefined });
   refresh();
   const sent = await sendReport(made);
@@ -320,16 +332,26 @@ export async function remindIn(minutes?: number) {
   await forgetReminder();
   if (!minutes) return set({ parked: { ...parked, remindAt: undefined } });
   const at = Date.now() + minutes * 60_000;
-  if (!(await remind(at, say('car.notification.title'), say('car.notification.text')))) return tell(say('car.reminder.denied'));
-  set({ parked: { ...parked, remindAt: at } });
+  const isAllowed = await remind(at, say('car.notification.title'), say('car.notification.text'));
+  // The car may have left, or got a note, while the phone asked for the permission.
+  const now = get().parked;
+  if (now?.time !== parked.time) return void forgetReminder();
+  if (!isAllowed) tell(say('car.reminder.denied'));
+  set({ parked: { ...now, remindAt: isAllowed ? at : undefined } });
 }
 
 // The drive
 
 let spoken: Spoken = { ahead: false, now: false };
-let away = 0, isRerouting = false;
+let away = 0, isRerouting = false, askedAt = 0;
+/** Said once, however often the server has to be asked. */
+let hasSaidLost = false;
 let isSimulated = false;
-const aloud = (text: string) => { if (get().voice) speak(text, languageOf(get())); };
+const aloud = (text: string, waits = false) => { if (get().voice) speak(text, languageOf(get()), waits); };
+export function setVoice(voice: boolean) {
+  set({ voice });
+  if (!voice) hush();
+}
 
 export async function startDrive(spot: Spot) {
   const { ways, way, chosen } = get();
@@ -345,7 +367,9 @@ function begin(route: Route) {
   if (!drive || !here) return;
   const progress = follow(route, here);
   set({ drive: { ...drive, route, progress, hasFailed: false }, ways: [], heading: progress.heading });
-  if (route.maneuvers[0]) aloud(route.maneuvers[0].text);
+  hasSaidLost = false;
+  // After the news that came before it: a new way, or the next place.
+  if (route.maneuvers[0]) aloud(route.maneuvers[0].text, true);
   spoken = { maneuver: progress.next, ahead: true, now: false };
 }
 
@@ -354,6 +378,7 @@ export async function reroute(heading?: number) {
   if (!drive || isRerouting) return;
   if (!here) return set({ drive: { ...drive, hasFailed: true } });
   isRerouting = true;
+  askedAt = Date.now();
   set({ drive: { ...drive, hasFailed: false } });
   try {
     const [route] = await findRoutes(here, drive.spot.at, languageOf(get()), heading);
@@ -369,14 +394,17 @@ export async function reroute(heading?: number) {
   }
 }
 
-function advance(here: Coordinate, speed: number) {
+function advance(here: Coordinate, speed: number, accuracy: number) {
   const { drive } = get();
-  if (!drive?.route || drive.hasArrived) return;
+  if (drive?.hasArrived) return set({ drive: { ...drive, speed } });
+  if (!drive?.route) return;
   const progress = follow(drive.route, here, drive.progress?.travelled);
-  away = progress.offset > 45 ? away + 1 : 0;
-  if (away >= 3 && !isRerouting) {
+  away = strays(away, progress, accuracy, speed);
+  // Without a connection the server is asked again every ten seconds, not at every position.
+  if (away >= 3 && !isRerouting && Date.now() - askedAt > 10_000) {
     away = 0;
-    aloud(say('nav.speak.rerouting'));
+    if (!hasSaidLost) aloud(say('nav.speak.rerouting'));
+    hasSaidLost = true;
     reroute(speed > 3 ? get().heading : undefined);
   }
   const hasArrived = progress.remaining < 25 || (progress.remaining < 80 && distance(here, drive.spot.at) < 25);
@@ -391,7 +419,7 @@ function advance(here: Coordinate, speed: number) {
   aloud(when === 'now' ? text : say('nav.speak.ahead', far, text));
 }
 
-/** The place was full: remember that, tell the others, and go on to the next one. */
+/** No room there: remember that, and go on to the next one. */
 export function takenNext() {
   const { drive, here, spots, taken } = get();
   if (!drive) return;

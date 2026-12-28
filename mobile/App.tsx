@@ -12,7 +12,7 @@ import { minutes, speaker } from './src/i18n';
 import { RoadMap } from './src/map/RoadMap';
 import type { FromMap, MapContents, ToMap } from './src/map/types';
 import { Accounts } from './src/services/account';
-import { choose, chooseWay, languageOf, levelOn, load, locate, mapMoved, simulate, spotOf, tick, useStore, visible } from './src/store';
+import { choose, chooseWay, languageOf, levelOn, load, locate, mapMoved, resume, simulate, spotOf, tick, useStore, visible } from './src/store';
 import { carColours, colours } from './src/theme';
 import { DriveScreen } from './src/ui/Drive';
 import { InLanguage, Txt } from './src/ui/kit';
@@ -40,7 +40,7 @@ export default function App() {
     if (!isReady || !isWelcomed) return;
     locate();
     const timer = setInterval(() => { if (AppState.currentState === 'active') tick(); }, 20_000);
-    const back = AppState.addEventListener('change', state => { if (state === 'active') tick(); });
+    const back = AppState.addEventListener('change', state => { if (state === 'active') resume(); });
     return () => { clearInterval(timer); back.remove(); };
   }, [isReady, isWelcomed]);
 

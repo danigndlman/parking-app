@@ -27,4 +27,6 @@ The keys go in `.env`, which is not committed. All of them may be known to anyon
 ## Gotchas
 - The reading direction comes from `InLanguage`, not from the phone. A React Native `Modal` would fall out of it, so sheets are views (`SheetPage`).
 - Text boxes are as wide as their text (`Txt`), because `textAlign` left and right swap in some versions when the direction changes.
+- The voice: an iPhone on silent mutes `expo-speech`, so `voice.ts` sets the audio mode with `expo-audio` (used for nothing else: no recording, no background). Android's voice takes a language without a country; `he-IL` falls back to the phone's own language.
+- A report about a car park finds it by name within 30 m, a report about a street within 300 m (`withReports`).
 - The map gets everything in one message each time. The page compares, and moves the camera only when `key` changes.

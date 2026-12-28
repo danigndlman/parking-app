@@ -92,6 +92,12 @@ export function follow(route: Route, here: Coordinate, before = 0): Progress {
   };
 }
 
+/** How many positions in a row are away from the way: at three it needs a new one. A weak signal and a car that stands say nothing. */
+export function strays(count: number, progress: Progress, accuracy: number, speed: number): number {
+  if (accuracy >= 60 || speed <= 2) return count;
+  return progress.offset > Math.max(45, accuracy * 1.5) ? count + 1 : 0;
+}
+
 /** The part of the way that is still to be driven. */
 export const ahead = (route: Route, progress: Progress): Coordinate[] =>
   [progress.onRoad, ...route.path.filter((_, i) => route.along[i] > progress.travelled)];
