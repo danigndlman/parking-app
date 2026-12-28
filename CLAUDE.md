@@ -14,7 +14,7 @@ iPhone app that finds parking on the street and in car parks, and shows how full
 - Where it knows fewer than four streets, `StreetFinder` asks Apple for nearby street names and marks them unverified.
 
 ## Car park data
-- `CityCarParks` reads layer 970 of Tel Aviv's map service: פנוי, מעט and מלא become the three levels, פעיל means no data, סגור is left out. The whole list is fetched, so the city never learns the driver's place. A status older than 30 minutes is dropped.
+- `CityCarParks` reads layer 970 of Tel Aviv's map service: פנוי, מעט and מלא become the three levels, פעיל means no data, סגור is left out, also when only the note (`hearot_taarif`) says so. The whole list is fetched, so the city never learns the driver's place. A status older than 30 minutes is dropped.
 - Everywhere else, and next to the city's list, car parks come from Apple Maps, without a level.
 
 - `Resources/Streets/parking-atlas.json` has 13,702 car parks and the streets of the whole country, from OpenStreetMap, the Survey of Israel and the Ministry of Transport. `tools/parking-atlas.py` makes it. It knows where, how many spaces and whether there is a fee, never how full.
@@ -70,6 +70,11 @@ iPhone app that finds parking on the street and in car parks, and shows how full
 
 ## Known gotchas
 - MapKit does not document whether a route step's instruction belongs to the start or the end of the step. `RouteTracker.placement` works it out from the bends in the road.
+- A level gets old while it is on the screen: show a place through `AppModel.latest`, never a kept copy.
+- With only an approximate location, "here" (saving the car, reporting) goes through `exactHere`, which asks for the exact place.
+- `CardRow` in `LobbyCards` is made anew for every new list (`.id`), or the card shown differs from the pin chosen.
+- What arrives from other phones is not trusted: check numbers and names in `SharedReport` before using them (`TrustTests`).
+- On Intel Macs Apple's map engine sometimes crashes in the simulator (division by zero in VectorKit). It is not the app's.
 - Apple limits how often routes can be requested, so drive times load for six places only. Street names are limited too.
 
 ## Checks
