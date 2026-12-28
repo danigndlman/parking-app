@@ -95,7 +95,7 @@ function Search({ saveAs }: { saveAs?: 'home' | 'work' | 'favourite' }) {
 
 function List() {
   const say = useSay(), state = useStore(), now = Date.now();
-  const list = visible(state).slice(0, 40);
+  const list = visible(state);
   return (
     <SheetPage title={say('list.title')} onClose={close} isTall scrolls={false}>
       <View style={{ flexDirection: 'row', gap: 8 }}>

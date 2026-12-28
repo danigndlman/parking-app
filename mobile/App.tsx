@@ -73,7 +73,9 @@ function Main() {
     const { spots, kerbs, board, chosen, here, heading, taken, ways, way, destination, parked, car, isSearching, centre } = state;
     const now = Date.now(), say = speaker(language);
     const spot = drive ? spots.find(other => other.id === drive.spot.id) ?? drive.spot : spotOf(state);
-    const shown = drive ? [spot!] : spread(visible(state), spot, 70, 26);
+    // Places with a level come first, or a full one, last in the order, would have no pin.
+    const seen = visible(state);
+    const shown = drive ? [spot!] : spread([...seen.filter(place => place.reading), ...seen.filter(place => !place.reading)], spot, 70, 26);
     const time = spot && state.times[spot.id];
     const made: MapContents = {
       pins: shown.map(({ id, at, kind, reading, name }) => {
