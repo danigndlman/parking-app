@@ -148,7 +148,42 @@ def car():
     adb("shell", "input", "keyevent", "4")
 
 
-for part in (welcome, lobby, report, search, settings, drive, car):
+def the_map():
+    """Asks the page of the map itself whether it draws. Works only in a build made with EXPO_PUBLIC_DEMO=1."""
+    import urllib.request
+    import websocket  # pip install websocket-client
+
+    pid = adb("shell", "pidof", app).strip()
+    adb("forward", "tcp:9222", f"localabstract:webview_devtools_remote_{pid}")
+    pages = json.load(urllib.request.urlopen("http://localhost:9222/json", timeout=10))
+    link = websocket.create_connection(pages[0]["webSocketDebuggerUrl"], timeout=30, suppress_origin=True)
+    link.send(json.dumps({"id": 1, "method": "Runtime.evaluate", "params": {"awaitPromise": True, "returnByValue": True, "expression": """
+      new Promise(done => {
+        const errors = [], canvas = cityMap.getCanvas(), gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+        cityMap.on('error', event => errors.push(String(event.error?.message ?? event.error)));
+        cityMap.once('render', () => {
+          const points = [];
+          for (let i = 1; i < 6; i++) {
+            const dot = new Uint8Array(4);
+            gl.readPixels(canvas.width / 2, canvas.height * i / 6, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);
+            points.push([...dot].join());
+          }
+          setTimeout(() => done({ agent: navigator.userAgent, size: [canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight], ratio: devicePixelRatio,
+            style: cityMap.isStyleLoaded(), loaded: cityMap.loaded(), layers: cityMap.getStyle()?.layers?.length, tiles: cityMap.areTilesLoaded(),
+            lost: gl.isContextLost(), problem: gl.getError(), version: gl.getParameter(gl.VERSION), maker: gl.getParameter(gl.RENDERER), points, errors }), 5000);
+        });
+        cityMap.triggerRepaint();
+        setTimeout(() => done({ agent: navigator.userAgent, never: 'drawn', style: cityMap.isStyleLoaded(), errors }), 15000);
+      })"""}}))
+    while True:
+        answer = json.loads(link.recv())
+        if answer.get("id") == 1:
+            break
+    (out / "map.json").write_text(json.dumps(answer["result"], indent=1))
+    print(json.dumps(answer["result"]))
+
+
+for part in (welcome, lobby, the_map, report, search, settings, drive, car):
     step(part.__name__, part)
 
 log = adb("logcat", "-d", "-v", "brief")

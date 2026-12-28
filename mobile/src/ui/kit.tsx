@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   road: { height: 58, borderRadius: 18, paddingHorizontal: 20, backgroundColor: colours.paint, flexDirection: 'row', alignItems: 'center', gap: 14 },
   dashes: { flex: 1, flexDirection: 'row', gap: 12, height: 5 },
   dash: { flex: 1, borderRadius: 3, backgroundColor: colours.pin },
-  chip: { minHeight: 44, borderRadius: 22, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colours.panel },
+  chip: { minHeight: 44, borderRadius: 22, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colours.panel, borderWidth: 1.5, borderColor: colours.fill },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colours.panel, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden' },
   sheetTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 14 },
   rows: { backgroundColor: colours.fill, borderRadius: 18, paddingVertical: 4 },

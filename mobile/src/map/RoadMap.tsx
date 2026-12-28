@@ -46,6 +46,8 @@ export function RoadMap({ message, onMessage }: RoadMapProps) {
       textZoom={100}
       allowsLinkPreview={false}
       setSupportMultipleWindows={false}
+      // Only in the build that the emulator visits, so that the test can ask the page what went wrong.
+      webviewDebuggingEnabled={process.env.EXPO_PUBLIC_DEMO === '1'}
     />
   );
 }

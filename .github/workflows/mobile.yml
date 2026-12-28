@@ -6,16 +6,16 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # the install file and the pictures are kept on a branch of their own
+  contents: write # the install file and the pictures are kept on branches of their own
 
 concurrency:
   group: mobile
   cancel-in-progress: true
 
 jobs:
-  android:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 45
     defaults: { run: { working-directory: mobile } }
     steps:
       - uses: actions/checkout@v4
@@ -23,30 +23,59 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('mobile/package-lock.json') }}
       - run: npm ci
       - run: npm run page
       - run: npm run check
       - name: Rules of the database
         run: bash supabase/tests/reports.sh
-      - name: Build the install file
+      - name: Build the install file, for phones and for the emulator
         run: |
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/visit"
           npx expo prebuild -p android --no-install
           cd android
-          ./gradlew assembleRelease --no-daemon -q -PreactNativeArchitectures=arm64-v8a,x86_64
-          mkdir -p "$RUNNER_TEMP/out"
+          build() { ./gradlew assembleRelease --no-daemon -q -PreactNativeArchitectures=$1; }
+          build arm64-v8a
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/park-and-ride.apk"
-          ls -la "$RUNNER_TEMP/out"
+          # The emulator gets its own, whose map page answers questions.
+          export EXPO_PUBLIC_DEMO=1
+          rm -rf app/build/generated/assets app/build/intermediates/assets
+          build x86_64
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/visit/park-and-ride.apk"
+          ls -la "$RUNNER_TEMP/out" "$RUNNER_TEMP/visit"
+      - uses: actions/upload-artifact@v4
+        with: { name: visit, path: '${{ runner.temp }}/visit', retention-days: 3 }
+      - name: Keep the file
+        run: bash "$GITHUB_WORKSPACE/mobile/tools/keep.sh" "$RUNNER_TEMP/out" android-build
+        env: { TOKEN: '${{ github.token }}' }
+
+  visit:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [34, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: visit, path: '${{ runner.temp }}/out' }
+      - run: pip install --quiet websocket-client
+      - run: cd mobile && node tools/words.mjs && git diff --exit-code src/words.json
       - name: Let the emulator use the hardware
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Visit the app on a simulated phone
-        id: visit
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           profile: pixel_7
@@ -54,17 +83,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           working-directory: mobile
           script: python3 tools/android-visit.py "$RUNNER_TEMP/out"
-      - name: Keep the file and the pictures
+      - name: Keep the pictures
         if: always()
-        working-directory: ${{ runner.temp }}/out
         run: |
-          git init -q -b android-build
-          git add .
-          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Android build of ${GITHUB_SHA}"
-          for wait in 5 20 60 0; do
-            git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-build && exit 0
-            sleep $wait
-          done
-          exit 1
-      - if: steps.visit.outcome == 'failure'
-        run: exit 1
+          rm -f "$RUNNER_TEMP/out/park-and-ride.apk"
+          bash mobile/tools/keep.sh "$RUNNER_TEMP/out" android-pictures-${{ matrix.api-level }}
+        env: { TOKEN: '${{ github.token }}' }

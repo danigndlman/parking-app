@@ -1,5 +1,7 @@
 html,body,#map{margin:0;height:100%;overflow:hidden;background:#dbe5f3;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body.night,body.night #map{background:#0c2147}
+/* No ring around the whole map after a touch. */
+#map *{outline:none}
 .pin{cursor:pointer;filter:drop-shadow(0 2px 3px rgba(0,16,50,.35))}
 .pin::after{content:"";position:absolute;inset:-9px}
 .pin.covered{visibility:hidden}
