@@ -1,3 +1,4 @@
 "CFBundleDisplayName" = "Park & Ride";
 "NSLocationWhenInUseUsageDescription" = "Your location is used to find parking near you, navigate to it, place your reports on the map and save where you parked.";
+"ExactPlace" = "Your exact location is needed for directions, and to save where you parked.";
 "NSCameraUsageDescription" = "The camera takes a picture of the place where you parked. It stays on your iPhone.";

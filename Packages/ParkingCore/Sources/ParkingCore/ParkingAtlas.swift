@@ -95,7 +95,8 @@ public struct ParkingAtlas: Sendable {
         where distance >= minimum && result.count < limit {
             let key = points[row + 2]
             if seen.insert(key).inserted, let name = name(key, inEnglish) {
-                result.append(ParkingSpot(street: name, coordinate: place, kind: .unverified))
+                result.append(ParkingSpot(street: name, otherName: self.name(key, !inEnglish), coordinate: place,
+                                          kind: .unverified))
             }
         }
         return result

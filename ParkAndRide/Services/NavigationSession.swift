@@ -188,7 +188,16 @@ final class NavigationSession {
 
     func retry() {
         phase = .routing
+        location.useNavigationAccuracy()
+        UIApplication.shared.isIdleTimerDisabled = true
         requestRoute()
+    }
+
+    /// The screen offers another try. Until then the GPS and the screen need not stay on.
+    private func fail() {
+        phase = .failed
+        location.useBrowsingAccuracy()
+        UIApplication.shared.isIdleTimerDisabled = false
     }
 
     func goToNextSpot() {
@@ -278,7 +287,12 @@ final class NavigationSession {
     private func requestRoute() {
         routeTask?.cancel()
         routeTask = nil
-        guard let spot, let current = location.current else { return }
+        guard let spot else { return }
+        guard let current = location.current else {
+            // The first position is on its way, but without permission it never comes.
+            if location.isDenied { fail() }
+            return
+        }
         lastRouteAt = Date()
         offRouteCount = 0
         routeTask = Task {
@@ -291,7 +305,7 @@ final class NavigationSession {
                 guard !Task.isCancelled else { return }
                 routeTask = nil
                 // While driving, the old route is still better than an error screen.
-                if phase != .driving { phase = .failed }
+                if phase != .driving { fail() }
             }
         }
     }

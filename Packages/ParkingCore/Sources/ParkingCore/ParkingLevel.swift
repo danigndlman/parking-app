@@ -28,6 +28,14 @@ public struct LevelReading: Hashable, Codable, Sendable {
         self.date = date
         self.source = source
     }
+
+    /// Too old says nothing about now, and neither does a time that is still to come, which
+    /// means that one of the clocks is wrong.
+    public func isCurrent(at date: Date = Date()) -> Bool {
+        let age = date.timeIntervalSince(self.date)
+        let lifetime = source == .city ? CityCarParks.lifetime : ParkingReport.lifetime
+        return age > -300 && age < lifetime
+    }
 }
 
 /// What the driver wants to see.

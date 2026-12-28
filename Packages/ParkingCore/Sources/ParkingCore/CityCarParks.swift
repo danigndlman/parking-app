@@ -6,7 +6,7 @@ public struct CityCarParks: Sendable {
     /// An older status says nothing about now.
     public static let lifetime: TimeInterval = 30 * 60
     public static let url = URL(string: "https://gisn.tel-aviv.gov.il/arcgis/rest/services/IView2/MapServer/970/query"
-        + "?where=1%3D1&outFields=code_achoza,shem_chenyon,ktovet,status_chenyon,tr_status_chenyon&outSR=4326&f=json")!
+        + "?where=1%3D1&outFields=code_achoza,shem_chenyon,ktovet,status_chenyon,tr_status_chenyon,hearot_taarif&outSR=4326&f=json")!
 
     public let spots: [ParkingSpot]
 
@@ -26,11 +26,7 @@ public struct CityCarParks: Sendable {
             .filter { $0.1 <= radius }
             .sorted { $0.1 < $1.1 }
             .prefix(limit)
-            .map { spot, _ in
-                guard let reading = spot.reading, date.timeIntervalSince(reading.date) > CityCarParks.lifetime
-                else { return spot }
-                return spot.with(nil)
-            }
+            .map { spot, _ in spot.current(at: date) }
     }
 
     private struct Answer: Decodable {
@@ -44,6 +40,13 @@ public struct CityCarParks: Sendable {
             let ktovet: String?
             let status_chenyon: String?
             let tr_status_chenyon: Double?
+            let hearot_taarif: String?
+
+            /// Some closed car parks have no status, and only the note says so.
+            var isClosed: Bool {
+                let note = hearot_taarif?.trimmingCharacters(in: .whitespaces) ?? ""
+                return status_chenyon == "סגור" || note.hasPrefix("סגור") || note.contains("החניון נסגר")
+            }
         }
         struct Point: Decodable {
             let x: Double
@@ -55,7 +58,7 @@ public struct CityCarParks: Sendable {
         var spot: ParkingSpot? {
             guard let geometry, let code = attributes.code_achoza,
                   let name = attributes.shem_chenyon?.trimmingCharacters(in: .whitespaces), !name.isEmpty,
-                  attributes.status_chenyon != "סגור" else { return nil }
+                  !attributes.isClosed else { return nil }
             let level: ParkingLevel?
             switch attributes.status_chenyon {
             case "פנוי": level = .open

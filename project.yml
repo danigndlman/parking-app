@@ -48,6 +48,8 @@ targets:
         UIAppFonts: [Rubik-Regular.ttf, Rubik-Medium.ttf, Rubik-SemiBold.ttf, Rubik-Bold.ttf, Rubik-ExtraBold.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSLocationWhenInUseUsageDescription: Your location is used to find parking near you, navigate to it, place your reports on the map and save where you parked.
+        NSLocationTemporaryUsageDescriptionDictionary:
+          ExactPlace: Your exact location is needed for directions, and to save where you parked.
         NSCameraUsageDescription: The camera takes a picture of the place where you parked. It stays on your iPhone.
         NSSupportsLiveActivities: true
         UIBackgroundModes: [location, audio] # a drive goes on with the screen locked, with spoken directions

@@ -20,7 +20,8 @@ struct RootView: View {
     var body: some View {
         ZStack {
             if isOpening {
-                SplashView { withAnimation(.easeOut(duration: 0.35)) { isOpening = false } }
+                // Recordings run in slow motion, and show the whole opening.
+                SplashView(isShort: hasSeenOnboarding && Motion.slowness == 1) { withAnimation(.easeOut(duration: 0.35)) { isOpening = false } }
                     .transition(.opacity)
             } else if hasSeenOnboarding {
                 LobbyView()
@@ -30,6 +31,6 @@ struct RootView: View {
         }
         .appLanguage(model.localizer)
         .onOpenURL { url in AppLink(url).map(model.open) }
-        .onChange(of: model.localizer.code) { model.updateWidget() }
+        .onChange(of: model.localizer.code) { model.languageChanged() }
     }
 }

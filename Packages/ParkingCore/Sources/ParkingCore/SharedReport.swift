@@ -43,6 +43,7 @@ public struct SharedReport: Hashable, Sendable {
             return nil
         }
         guard abs(latitude) <= 90, abs(longitude) <= 180, !street.isEmpty, street.count <= 80,
+              street.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil,
               reportedAt.timeIntervalSince(date) < 60 else { return nil }
         let report = ParkingReport(id: id, kind: known, coordinate: Coordinate(latitude: latitude, longitude: longitude),
                                    street: street, reportedAt: min(reportedAt, date), isMine: false)
@@ -55,6 +56,9 @@ public struct SharedReport: Hashable, Sendable {
         return (-1...1).flatMap { up in (-1...1).map { cell(row: row + up, column: column + $0) } }
     }
 
-    private static func index(_ degrees: Double) -> Int { Int((degrees / cellSize).rounded(.down)) }
+    /// A number that is no place at all would stop the app here, so it becomes 0.
+    private static func index(_ degrees: Double) -> Int {
+        abs(degrees) <= 360 ? Int((degrees / cellSize).rounded(.down)) : 0
+    }
     private static func cell(row: Int, column: Int) -> String { "\(row):\(column)" }
 }

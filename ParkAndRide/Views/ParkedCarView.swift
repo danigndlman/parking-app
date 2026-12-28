@@ -33,10 +33,11 @@ struct ParkedCarView: View {
     private func empty(_ t: Localizer) -> some View {
         Text(t(.carEmptyText)).opacity(0.85)
         Button(t(.homeSaveHere)) {
-            if let here = model.here {
+            if let here = model.exactHere {
                 model.car.park(at: here, placeName: nil)
                 note = ""
             } else {
+                model.location.askForExactPlace()
                 hasNoLocation = true
             }
         }

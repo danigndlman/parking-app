@@ -18,14 +18,18 @@ public struct ParkingSpot: Identifiable, Hashable, Codable, Sendable {
     /// The street, or the car park.
     public let name: String
     public let coordinate: Coordinate
-    public let kind: Kind
+    public private(set) var kind: Kind
+    /// The street in the other language, because a report can come from a phone that uses it.
+    public private(set) var otherName: String?
     /// Nil when nobody knows how full it is.
     public private(set) var reading: LevelReading?
 
     /// A street is known by its name, so that it stays the same one when its nearest point moves.
-    public init(street name: String, coordinate: Coordinate, kind: Kind, reading: LevelReading? = nil) {
+    public init(street name: String, otherName: String? = nil, coordinate: Coordinate, kind: Kind,
+                reading: LevelReading? = nil) {
         self.id = "street|\(name)"
         self.name = name
+        self.otherName = otherName
         self.coordinate = coordinate
         self.kind = kind
         self.reading = reading
@@ -53,6 +57,17 @@ public struct ParkingSpot: Identifiable, Hashable, Codable, Sendable {
         spot.reading = reading
         return spot
     }
+
+    /// The same place without a level that has become too old.
+    public func current(at date: Date = Date()) -> ParkingSpot {
+        guard let reading, !reading.isCurrent(at: date) else { return self }
+        var spot = self
+        spot.reading = nil
+        if spot.kind == .leaving { spot.kind = .reported }
+        return spot
+    }
+
+    var names: [String] { [name, otherName].compactMap { $0 } }
 
     public var level: ParkingLevel? { reading?.level }
 

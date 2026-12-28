@@ -40,7 +40,7 @@ public struct ParkingReport: Identifiable, Hashable, Codable, Sendable {
     }
 
     public func isCurrent(at date: Date = Date()) -> Bool {
-        date.timeIntervalSince(reportedAt) < ParkingReport.lifetime
+        reading.isCurrent(at: date)
     }
 }
 
@@ -55,9 +55,13 @@ public struct ReportBoard: Codable, Sendable {
     public init() {}
 
     public mutating func add(_ report: ParkingReport) {
+        func isSameSpace(_ other: ParkingReport) -> Bool {
+            other.coordinate.distance(to: report.coordinate) < ReportBoard.sameSpace
+        }
+        // Reports of other drivers can arrive late.
+        if !report.isMine, reports.contains(where: { isSameSpace($0) && $0.reportedAt > report.reportedAt }) { return }
         reports.removeAll {
-            !$0.isCurrent(at: report.reportedAt)
-                || $0.coordinate.distance(to: report.coordinate) < ReportBoard.sameSpace
+            report.reportedAt.timeIntervalSince($0.reportedAt) >= ParkingReport.lifetime || isSameSpace($0)
         }
         reports.append(report)
     }
@@ -81,14 +85,14 @@ public struct ReportBoard: Codable, Sendable {
     public func applied(to streets: [ParkingSpot], around centre: Coordinate, within radius: Double,
                         at date: Date = Date()) -> [ParkingSpot] {
         let known = streets.map { street in
-            reading(on: [street.name], near: [street.coordinate], at: date).map(street.with) ?? street
+            reading(on: street.names, near: [street.coordinate], at: date).map(street.with) ?? street
         }
         let extra = reports.filter { report in
             guard report.isCurrent(at: date), report.coordinate.distance(to: centre) <= radius else { return false }
             if report.kind == .leaving { return !report.isMine }
             // One place for each street, with the newest report.
             return !streets.contains {
-                $0.name == report.street && $0.coordinate.distance(to: report.coordinate) <= ReportBoard.reach
+                $0.names.contains(report.street) && $0.coordinate.distance(to: report.coordinate) <= ReportBoard.reach
             } && !reports.contains {
                 $0.kind != .leaving && $0.street == report.street && $0.reportedAt > report.reportedAt
                     && $0.coordinate.distance(to: report.coordinate) <= ReportBoard.reach

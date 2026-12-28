@@ -120,6 +120,9 @@ final class AppModel {
 
     var here: Coordinate? { location.current.map { Coordinate($0.coordinate) } }
 
+    /// Good enough to find a parked car again, or to say which street this is.
+    var exactHere: Coordinate? { location.isExact ? here : nil }
+
     /// The point that "nearest" is measured from.
     var centre: Coordinate? {
         switch area {
@@ -157,7 +160,8 @@ final class AppModel {
             return
         }
         let board = reports.board
-        allSpots = board.applied(to: streets, around: centre, within: AppModel.reportRadius, at: now) + carParks
+        allSpots = board.applied(to: streets, around: centre, within: AppModel.reportRadius, at: now)
+            + carParks.map { $0.current(at: now) }
         kerbs = filter == .carParks ? [] : stretches.map { stretch in
             ParkingKerb(stretch: stretch, level: board.reading(on: [stretch.name, stretch.englishName].compactMap { $0 },
                                                         near: stretch.path, at: now)?.level)
@@ -171,8 +175,9 @@ final class AppModel {
                                   driveTimes: driveTimes, taken: taken, now: now)
     }
 
-    /// The same place with what is known about it now.
-    func latest(_ spot: ParkingSpot) -> ParkingSpot { allSpots.first { $0.id == spot.id } ?? spot }
+    /// The same place with what is known about it now. A place that has left the results, such as
+    /// a report that got too old during the drive, does not keep its level.
+    func latest(_ spot: ParkingSpot) -> ParkingSpot { allSpots.first { $0.id == spot.id } ?? spot.current(at: now) }
 
     /// The place shown in the main card: the chosen one, or the best one.
     var featured: ParkingSpot? {
@@ -326,7 +331,7 @@ final class AppModel {
 
     /// Saves where the car is. The space is not open any more.
     func park(in spot: ParkingSpot?) {
-        guard let coordinate = here ?? spot?.coordinate else { return }
+        guard let coordinate = exactHere ?? spot?.coordinate else { return }
         car.park(at: coordinate, placeName: spot?.name)
         if let spot { reports.remove(spot.id) }
     }
@@ -342,25 +347,42 @@ final class AppModel {
 
     /// The car's Bluetooth is gone. A connection that drops on the road is not a parked car.
     private func parkedByItself() {
-        guard let here, (location.current?.speed ?? 0) < 3 else { return }
-        if let saved = car.car, saved.parkedAt.timeIntervalSinceNow > -180, saved.coordinate.distance(to: here) < 100 { return }
-        let target = navigation.spot.flatMap { $0.coordinate.distance(to: here) < 150 ? $0 : nil }
-        park(in: target)
-        if navigation.isActive { navigation.end() }
-        notice = localizer(.autoSaved)
-        car.notifySaved(localizer(.autoSaved), localizer(.autoSavedText))
+        Task {
+            // The last known place can be an old one, from before the drive.
+            guard let place = await location.freshPlace(), place.speed < 3 else { return }
+            let here = Coordinate(place.coordinate)
+            let target = navigation.spot.flatMap { $0.coordinate.distance(to: here) < 150 ? $0 : nil }
+            if navigation.isActive { navigation.end() }
+            guard !isJustSaved(at: here) else { return }
+            park(in: target)
+            notice = localizer(.autoSaved)
+            car.notifySaved(localizer(.autoSaved), localizer(.autoSavedText))
+        }
     }
 
     /// For the Shortcuts app, which can run this while the app is closed.
     func parkWhereverThisIs() async -> Bool {
-        guard await location.freshPlace() != nil else { return false }
-        park(in: nil)
+        guard let place = await location.freshPlace() else { return false }
+        if !isJustSaved(at: Coordinate(place.coordinate)) { park(in: nil) }
         return true
+    }
+
+    /// Many drivers save the place, take a picture and set a reminder before they switch the car
+    /// off. Saving it again by itself would delete all that.
+    private func isJustSaved(at place: Coordinate) -> Bool {
+        guard let saved = car.car else { return false }
+        return saved.parkedAt.timeIntervalSinceNow > -900 && saved.coordinate.distance(to: place) < 100
     }
 
     func open(_ link: AppLink) {
         if link == .find, !navigation.isActive, area != .aroundMe { search(.aroundMe) }
         askedFor = link
+    }
+
+    /// The names of the places come in the language of the app.
+    func languageChanged() {
+        updateWidget()
+        if state == .loaded, !navigation.isActive { retry() }
     }
 
     func updateWidget() {
@@ -373,7 +395,8 @@ final class AppModel {
     func report(_ kind: ParkingReport.Kind) {
         // A driver who walks back may report on the way, so the saved place is the better one.
         let saved = kind == .leaving ? car.car?.coordinate : nil
-        guard let place = saved ?? here else {
+        guard let place = saved ?? exactHere else {
+            location.askForExactPlace()
             notice = localizer(.carNoLocation)
             return
         }

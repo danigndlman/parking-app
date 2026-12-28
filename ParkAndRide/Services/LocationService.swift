@@ -31,7 +31,18 @@ final class LocationService: NSObject {
         if authorization == .notDetermined { manager.requestWhenInUseAuthorization() }
     }
 
+    /// False when the driver gave the app only an approximate place, which can be kilometres off.
+    var isExact: Bool { current.map { $0.horizontalAccuracy <= 250 } ?? false }
+
+    /// Asks for the exact place until the app is closed, when only an approximate one was allowed.
+    func askForExactPlace() {
+        guard isAuthorized, manager.accuracyAuthorization == .reducedAccuracy else { return }
+        // The text is in Info.plist. Without a yes, the approximate place stays.
+        manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: "ExactPlace") { _ in }
+    }
+
     func useNavigationAccuracy() {
+        askForExactPlace()
         manager.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         manager.distanceFilter = kCLDistanceFilterNone
         manager.activityType = .automotiveNavigation
@@ -44,8 +55,12 @@ final class LocationService: NSObject {
     /// Where the phone is now, or nil when it does not find out in a few seconds.
     func freshPlace() async -> CLLocation? {
         for attempt in 0..<16 {
-            if let current, current.timestamp.timeIntervalSinceNow > -20 { return current }
-            if attempt == 0, isAuthorized { manager.startUpdatingLocation() }
+            if let current, isExact, current.timestamp.timeIntervalSinceNow > -20 { return current }
+            if attempt == 0, isAuthorized {
+                // A phone that lies still gets no new position until the updates start again.
+                manager.stopUpdatingLocation()
+                manager.startUpdatingLocation()
+            }
             try? await Task.sleep(for: .milliseconds(500))
         }
         return nil

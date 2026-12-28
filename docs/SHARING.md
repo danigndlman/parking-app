@@ -13,4 +13,8 @@ To switch it on:
 
 What is stored: the place to about 10 m, the street, the level and the time. Phones ignore reports older than 10 minutes, and the reporting phone deletes its own.
 
-Before many drivers use it: one report can be wrong or made up. Show how many drivers agree, and limit reports per driver.
+Before it is switched on:
+
+- iCloud marks every record with a number that stands for the person who made it, and everyone who can read the database can read that number. Without a name, but the reports of one person can be put together into a list of where they were. So either put a small server of our own in between, or say this in the privacy texts, which now promise more.
+- The reporting phone deletes its report after 10 minutes only while the app is running. Something else has to delete the others, because the privacy text says that they are deleted.
+- One report can be wrong or made up, and so can the name of the street in it. Show how many drivers agree, and limit reports per driver.

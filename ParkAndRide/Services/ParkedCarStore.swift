@@ -26,6 +26,8 @@ final class ParkedCarStore {
     }
 
     func setPhoto(_ image: UIImage?) {
+        // A picture can take a while to load, and the car may have been cleared meanwhile.
+        guard image == nil || car != nil else { return }
         // A phone's picture is far larger than any screen.
         let small = image.flatMap { image -> UIImage? in
             let scale = min(1, 1_600 / max(image.size.width, image.size.height))

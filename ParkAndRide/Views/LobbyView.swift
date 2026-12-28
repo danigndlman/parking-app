@@ -252,7 +252,8 @@ struct LobbyView: View {
         case .settings: SettingsView()
         case .report: ReportView()
         case .spot(let spot):
-            SpotDetailView(spot: spot) {
+            // Its level can change while the sheet is open.
+            SpotDetailView(spot: model.latest(spot)) {
                 spotToNavigate = spot
                 self.sheet = nil
             }

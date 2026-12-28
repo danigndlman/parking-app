@@ -88,7 +88,8 @@ public struct StreetMap: Sendable {
             .prefix(limit)
             .map { street in
                 let name = inEnglish ? street.stretch.englishName ?? street.stretch.name : street.stretch.name
-                return ParkingSpot(street: name, coordinate: street.point,
+                return ParkingSpot(street: name, otherName: inEnglish ? street.stretch.name : street.stretch.englishName,
+                                   coordinate: street.point,
                                    kind: .allowed(isPaid: street.stretch.isPaid, zone: street.stretch.zone))
             }
     }
