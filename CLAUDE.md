@@ -74,7 +74,7 @@ iPhone app that finds parking on the street and in car parks, and shows how full
 - With only an approximate location, "here" (saving the car, reporting) goes through `exactHere`, which asks for the exact place.
 - `CardRow` in `LobbyCards` is made anew for every new list (`.id`), or the card shown differs from the pin chosen.
 - What arrives from other phones is not trusted: check numbers and names in `SharedReport` before using them (`TrustTests`).
-- On Intel Macs Apple's map engine sometimes crashes in the simulator (division by zero in VectorKit). It is not the app's.
+- On Intel Macs Apple's map engine sometimes crashes in the simulator (division by zero in VectorKit), and so does the simulator's own graphics service (`SimMetalHost`): the app then freezes or aborts, and the tests time out. Neither is in the app's code; read the `.ips` on the `pictures-<part>` branch before looking for a bug.
 - Apple limits how often routes can be requested, so drive times load for six places only. Street names are limited too.
 
 ## Checks
