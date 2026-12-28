@@ -84,10 +84,12 @@ final class BayStage {
     }
 
     private func addGround() {
-        let ground = SCNFloor()
-        ground.reflectivity = 0
+        // Not SCNFloor: it reports an error for every frame. The fog hides the edge of this one.
+        let ground = SCNPlane(width: 120, height: 120)
         ground.firstMaterial = plain(UIColor(red: 0.2, green: 0.22, blue: 0.25, alpha: 1), roughness: 0.95)
-        scene.rootNode.addChildNode(SCNNode(geometry: ground))
+        let floor = SCNNode(geometry: ground)
+        floor.eulerAngles.x = -.pi / 2
+        scene.rootNode.addChildNode(floor)
         for index in -3...4 {
             let line = box(0.12, 0.012, 5.2, .paint)
             line.position = SCNVector3((Float(index) - 0.5) * BayStage.bay, 0.006, 0.1)
