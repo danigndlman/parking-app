@@ -1,0 +1,294 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-28 10:46:24.266 Df runningboardd[1678:ba87] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:3684] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">> with context <RBSTerminateContext| explanation:installcoordinationd app:[com.danigendelman.parkandride/Invalid/[system-defined]] uuid:D746DE53-FA96-4353-B7F5-29B8FBDE3B39 isPlaceholder:Y reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">> allow:(null)>
+	]>
+2026-12-28 10:46:24.268 Df runningboardd[1678:ba87] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">>
+2026-12-28 10:46:24.269 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Common] termination assertion acquired for com.danigendelman.parkandride (app not found)
+2026-12-28 10:46:46.779 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Common] termination assertion released for com.danigendelman.parkandride (app not found)
+2026-12-28 10:46:47.406 Df runningboardd[1678:b7fd] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:3684] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">> with context <RBSTerminateContext| explanation:installcoordinationd app:[com.danigendelman.parkandride/Invalid/[system-defined]] uuid:D746DE53-FA96-4353-B7F5-29B8FBDE3B39 isPlaceholder:N reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">> allow:(null)>
+	]>
+2026-12-28 10:46:47.527 Df runningboardd[1678:aca8] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">>
+2026-12-28 10:46:47.763 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Common] termination assertion acquired for com.danigendelman.parkandride (app not found)
+2026-12-28 10:46:49.439 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Common] termination assertion released for com.danigendelman.parkandride (app not found)
+2026-12-28 10:47:24.025 Df runningboardd[1678:d3b9] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:3684] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride.uitests.xctrunner">> with context <RBSTerminateContext| explanation:installcoordinationd app:[com.danigendelman.parkandride.uitests.xctrunner/Invalid/[system-defined]] uuid:E7A05788-4A63-4039-87BD-5CCE8F9A88A1 isPlaceholder:Y reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride.uitests.xctrunner">> allow:(null)>
+	]>
+2026-12-28 10:47:24.028 Df runningboardd[1678:d3b9] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride.uitests.xctrunner">>
+2026-12-28 10:47:24.029 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Common] termination assertion acquired for com.danigendelman.parkandride.uitests.xctrunner (app not found)
+2026-12-28 10:47:24.116 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Common] termination assertion released for com.danigendelman.parkandride.uitests.xctrunner (app not found)
+2026-12-28 10:47:24.295 Df runningboardd[1678:d1af] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:3684] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride.uitests.xctrunner">> with context <RBSTerminateContext| explanation:installcoordinationd app:[com.danigendelman.parkandride.uitests.xctrunner/Invalid/[system-defined]] uuid:E7A05788-4A63-4039-87BD-5CCE8F9A88A1 isPlaceholder:N reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride.uitests.xctrunner">> allow:(null)>
+	]>
+2026-12-28 10:47:24.299 Df runningboardd[1678:ba8a] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride.uitests.xctrunner">>
+2026-12-28 10:47:24.714 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Common] termination assertion acquired for com.danigendelman.parkandride.uitests.xctrunner (app not found)
+2026-12-28 10:47:25.203 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Common] termination assertion released for com.danigendelman.parkandride.uitests.xctrunner (app not found)
+2026-12-28 10:47:25.926 Df SpringBoard[1675:d97e] [com.apple.FrontBoard:Common] [FBSystemService] Request received from CoreSimulatorBr.1708 to terminate application com.danigendelman.parkandride.uitests.xctrunner: "Termination requested by simulator host"
+2026-12-28 10:47:25.933 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Common] SBWorkspaceTerminateApplication: com.danigendelman.parkandride.uitests.xctrunner: "terminate for debugging launch request"
+2026-12-28 10:47:25.957 Df runningboardd[1678:d5fb] [com.apple.runningboard:job_oversize] 'app<com.danigendelman.parkandride.uitests.xctrunner((null))>' Constructed job description:
+<dictionary: 0x10b0f8e40> { count = 23, transaction: 0, voucher = 0x0, contents =
+	"ProcessType" => <string: 0x10b708170> { string cache = 0x0, length = 3, contents = "App" }
+	"EnableTransactions" => <bool: 0x7ff8400086b0>: false
+	"_ManagedBy" => <string: 0x10b7093e0> { string cache = 0x0, length = 22, contents = "com.apple.runningboard" }
+	"RootedSimulatorPath" => <bool: 0x7ff840008690>: true
+	"StandardOutPath" => <string: 0x10b717300> { string cache = 0x0, length = 12, contents = "/dev/ttys000" }
+	"CFBundleIdentifier" => <string: 0x10b708300> { string cache = 0x0, length = 47, contents = "com.danigendelman.parkandride.uitests.xctrunner" }
+	"_ResourceCoalition" => <string: 0x10b708260> { string cache = 0x0, length = 60, contents = "app<com.danigendelman.parkandride.uitests.xctrunner((null))>" }
+	"_POSIXSpawnTelemetryPageIn" => <bool: 0x7ff840008690>: true
+	"ThrottleInterval" => <int64: 0xe0c8af33c7070c7d>: 2147483647
+	"StandardErrorPath" => <string: 0x10b717370> { string cache = 0x0, length = 12, contents = "/dev/ttys000" }
+	"MachServices" => <dictionary: 0x10b717260> { count = 0, transaction: 0, voucher = 0x0, contents =
+	}
+	"EnablePressuredExit" => <bool: 0x7ff8400086b0>: false
+	"InitialTaskRole" => <int64: 0xe0c8af33b8f8f386>: 4
+	"UserName" => <string: 0x10b0d37e0> { string cache = 0x0, length = 6, contents = "mobile" }
+	"EnvironmentVariables" => <dictionary: 0x10b081e70> { count = 31, transaction: 0, voucher = 0x0, contents =
+		"TMPDIR" => <string: 0x10b0569d0> { string cache = 0x0, length = 164, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/0AA1F280-BBF7-4AF3-B47D-5C7929129639/data/Containers/Data/Application/903F1301-9975-4397-BB25-BAD1FA56F4DB/tmp" }
+		"XCODE_SCHEME_NAME" => <string: 0x10b0d3250> { string cache = 0x0, length = 11, contents = "ParkAndRide" }
+		"DYLD_FRAMEWORK_PATH" => <string: 0x10b0b7e00> { string cache = 0x0, length = 603, contents = "/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator/PackageFrameworks:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks:/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator/PackageFrameworks:/Applicatio
+		"CA_DEBUG_TRANSACTIONS" => <string: 0x10b0b7d90> { string cache = 0x0, length = 1, contents = "0" }
+		"PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT" => <string: 0x10b057370> { string cache = 0x0, length = 1, contents = "1" }
+		"HOME" => <string: 0x10b0572f0> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/0AA1F280-BBF7-4AF3-B47D-5C7929129639/data/Containers/Data/Application/903F1301-9975-4397-BB25-BAD1FA56F4DB" }
+		"PERFC_ENABLE_PROFILE_MODE" => <string: 0x10b019730> { string cache = 0x0, length = 1, contents = "1" }
+		"OS_ACTIVITY_DT_MODE" => <string: 0x10b0f6060> { string cache = 0x0, length = 3, contents = "YES" }
+		"SWIFT_BACKTRACE" => <string: 0x10b0f5ff0> { string cache = 0x0, length = 9, contents = "enable=no" }
+		"SQLITE_ENABLE_THREAD_ASSERTIONS" => <string: 0x10b0d3340> { string cache = 0x0, length = 1, contents = "1" }
+		"XCTestConfigurationFilePath" => <string: 0x10b0b7eb0> { string cache = 0x0, length = 0, contents = "" }
+		"__XPC_DYLD_FRAMEWORK_PATH" => <string: 0x10b081f80> { string cache = 0x0, length = 171, contents = "/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator" }
+		"CFFIXED_USER_HOME" => <string: 0x10b0197b0> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/0AA1F280-BBF7-4AF3-B47D-5C7929129639/data/Containers/Data/Application/903F1301-9975-4397-BB25-BAD1FA56F4DB" }
+		"APP_DISTRIBUTOR_ID_OVERRIDE" => <string: 0x10b0f5f70> { string cache = 0x0, length = 18, contents = "com.apple.AppStore" }
+		"XCTestBundleInjectPath" => <string: 0x10b06faa0> { string cache = 0x0, length = 442, contents = "/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib" }
+		"TERM" => <string: 0x10b0196b0> { string cache = 0x0, length = 4, contents = "dumb" }
+		"__XPC_LLVM_PROFILE_FILE" => <string: 0x10b0c7120> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"NSUnbufferedIO" => <string: 0x10b0f60f0> { string cache = 0x0, length = 3, contents = "YES" }
+		"__XPC_DYLD_LIBRARY_PATH" => <string: 0x10b0bd770> { string cache = 0x0, length = 171, contents = "/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator" }
+		"XCTestSessionIdentifier" => <string: 0x10b082030> { string cache = 0x0, length = 36, contents = "CA6AE22E-E949-4ED9-97C3-8705FAF52B7D" }
+		"PERFC_RESET_INSERT_LIBRARIES" => <string: 0x10b0c6fc0> { string cache = 0x0, length = 1, contents = "1" }
+		"PERFC_SUPPRESS_SYSTEM_REPORTS" => <string: 0x10b0d32c0> { string cache = 0x0, length = 1, contents = "1" }
+		"DYLD_INSERT_LIBRARIES" => <string: 0x10b034ab0> { string cache = 0x0, length = 442, contents = "/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib" }
+		"__XCODE_BUILT_PRODUCTS_DIR_PATHS" => <string: 0x10b06fc70> { string cache = 0x0, length = 85, contents = "/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator" }
+		"RUN_DESTINATION_DEVICE_UDID" => <string: 0x10b06fb40> { string cache = 0x0, length = 36, contents = "0AA1F280-BBF7-4AF3-B47D-5C7929129639" }
+		"RUN_DESTINATION_DEVICE_PLATFORM_IDENTIFIER" => <string: 0x10b0c7070> { string cache = 0x0, length = 34, contents = "com.apple.platform.iphonesimulator" }
+		"XCTestBundlePath" => <string: 0x10b019600> { string cache = 0x0, length = 33, contents = "PlugIns/ParkAndRideUITests.xctest" }
+		"DYLD_LIBRARY_PATH" => <string: 0x10b01c450> { string cache = 0x0, length = 373, contents = "/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib:/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator:/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib" }
+		"LLVM_PROFILE_FILE" => <string: 0x10b0b7d20> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"CA_ASSERT_MAIN_THREAD_TRANSACTIONS" => <string: 0x10b06fc40> { string cache = 0x0, length = 1, contents = "0" }
+		"RUN_DESTINATION_DEVICE_NAME" => <string: 0x10b06fbc0> { string cache = 0x0, length = 17, contents = "iPhone 17 Pro Max" }
+	}
+	"_AdditionalProperties" => <dictionary: 0x10b70a400> { count = 1, transaction: 0, voucher = 0x0, contents =
+		"RunningBoard" => <dictionary: 0x10b0f88f0> { count = 3, transaction: 0, voucher = 0x0, contents =
+			"Managed" => <bool: 0x7ff840008690>: true
+			"RunningBoardLaunchedIdentity" => <dictionary: 0x10b0f8990> { count = 2, transaction: 0, voucher = 0x0, contents =
+				"TYPE" => <int64: 0xe0c8af33b8f8f380>: 2
+				"EAI" => <string: 0x10b0f8a20> { string cache = 0x0, length = 47, contents = "com.danigendelman.parkandride.uitests.xctrunner" }
+			}
+			"RunningBoardLaunched" => <bool: 0x7ff840008690>: true
+		}
+	}
+	"ExitTimeOut" => <int64: 0xe0c8af33b8f8f383>: 1
+	"Label" => <string: 0x10b709450> { string cache = 0x0, length = 81, contents = "UIKitApplication:com.danigendelman.parkandride.uitests.xctrunner[6282][rb-legacy]" }
+	"WaitForDebugger" => <bool: 0x7ff840008690>: true
+	"MaterializeDatalessFiles" => <bool: 0x7ff840008690>: true
+	"_LaunchType" => <int64: 0xe0c8af33b8f8f381>: 3
+	"ProgramArguments" => <array: 0x10b0febe0> { count = 1, capacity = 8, contents =
+		0: <string: 0x10b0fea80> { string cache = 0x0, length = 218, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/0AA1F280-BBF7-4AF3-B47D-5C7929129639/data/Containers/Bundle/Application/784CF694-AE9B-4268-BF62-422CCF917BA4/ParkAndRideUITests-Runner.app/ParkAndRideUITests-Runner" }
+	}
+	"Program" => <string: 0x10b09e3e0> { string cache = 0x0, length = 218, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/0AA1F280-BBF7-4AF3-B47D-5C7929129639/data/Containers/Bundle/Application/784CF694-AE9B-4268-BF62-422CCF917BA4/ParkAndRideUITests-Runner.app/ParkAndRideUITests-Runner" }
+}
+2026-12-28 10:47:30.879 Df runningboardd[1678:d1aa] [com.apple.runningboard:ttl] Assertion 1678-1675-2662 (target:[app<com.danigendelman.parkandride.uitests.xctrunner((null))>:16355]) will be created as inactive as originator process has not exited
+2026-12-28 10:47:51.540 Df runningboardd[1678:e047] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:3684] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">> with context <RBSTerminateContext| explanation:installcoordinationd app:[com.danigendelman.parkandride/Invalid/[system-defined]] uuid:7BE79CAC-531D-4A55-96A5-56FA2E068076 isPlaceholder:Y reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">> allow:(null)>
+	]>
+2026-12-28 10:47:51.540 Df runningboardd[1678:e047] [com.apple.runningboard:connection] expanding termination predicate from <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">> to <RBSProcessPredicate <RBSProcessBundleIdentifiersPredicate| {(
+    "com.danigendelman.parkandride",
+    "com.danigendelman.parkandride.widgets"
+)}>>
+2026-12-28 10:47:51.556 Df runningboardd[1678:d1af] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifiersPredicate| {(
+    "com.danigendelman.parkandride",
+    "com.danigendelman.parkandride.widgets"
+)}>>
+2026-12-28 10:47:52.676 Df runningboardd[1678:d1af] [com.apple.runningboard:connection] Received termination request from [osservice<com.apple.installcoordinationd>:3684] on <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">> with context <RBSTerminateContext| explanation:installcoordinationd app:[com.danigendelman.parkandride/Invalid/[system-defined]] uuid:7BE79CAC-531D-4A55-96A5-56FA2E068076 isPlaceholder:N reportType:None maxTerminationResistance:Absolute attrs:[
+	<RBSPreventLaunchLimitation| <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">> allow:(null)>
+	]>
+2026-12-28 10:47:52.679 Df runningboardd[1678:d1af] [com.apple.runningboard:connection] expanding termination predicate from <RBSProcessPredicate <RBSProcessBundleIdentifierPredicate "com.danigendelman.parkandride">> to <RBSProcessPredicate <RBSProcessBundleIdentifiersPredicate| {(
+    "com.danigendelman.parkandride",
+    "com.danigendelman.parkandride.widgets"
+)}>>
+2026-12-28 10:47:52.715 Df runningboardd[1678:d1af] [com.apple.runningboard:process] Executing termination request for: <RBSProcessPredicate <RBSProcessBundleIdentifiersPredicate| {(
+    "com.danigendelman.parkandride",
+    "com.danigendelman.parkandride.widgets"
+)}>>
+2026-12-28 10:48:00.281 Df SpringBoard[1675:e1ca] [com.apple.FrontBoard:Common] [FBSystemService] Request received from CoreSimulatorBr.1708 to terminate application com.danigendelman.parkandride: "Termination requested by simulator host"
+2026-12-28 10:48:00.288 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Common] SBWorkspaceTerminateApplication: com.danigendelman.parkandride: "terminate for debugging launch request"
+2026-12-28 10:48:00.330 Df runningboardd[1678:e067] [com.apple.runningboard:job_oversize] 'app<com.danigendelman.parkandride((null))>' Constructed job description:
+<dictionary: 0x109db8320> { count = 23, transaction: 0, voucher = 0x0, contents =
+	"ProcessType" => <string: 0x109d9e460> { string cache = 0x0, length = 3, contents = "App" }
+	"EnableTransactions" => <bool: 0x7ff8400086b0>: false
+	"_ManagedBy" => <string: 0x109d61e80> { string cache = 0x0, length = 22, contents = "com.apple.runningboard" }
+	"RootedSimulatorPath" => <bool: 0x7ff840008690>: true
+	"StandardOutPath" => <string: 0x109d30090> { string cache = 0x0, length = 12, contents = "/dev/ttys001" }
+	"CFBundleIdentifier" => <string: 0x109d2ff80> { string cache = 0x0, length = 29, contents = "com.danigendelman.parkandride" }
+	"_ResourceCoalition" => <string: 0x109d9e540> { string cache = 0x0, length = 42, contents = "app<com.danigendelman.parkandride((null))>" }
+	"_POSIXSpawnTelemetryPageIn" => <bool: 0x7ff840008690>: true
+	"ThrottleInterval" => <int64: 0xe0c8af33c7070c7d>: 2147483647
+	"StandardErrorPath" => <string: 0x109d30100> { string cache = 0x0, length = 12, contents = "/dev/ttys001" }
+	"MachServices" => <dictionary: 0x109d2fff0> { count = 0, transaction: 0, voucher = 0x0, contents =
+	}
+	"EnablePressuredExit" => <bool: 0x7ff8400086b0>: false
+	"InitialTaskRole" => <int64: 0xe0c8af33b8f8f383>: 1
+	"UserName" => <string: 0x109d917e0> { string cache = 0x0, length = 6, contents = "mobile" }
+	"EnvironmentVariables" => <dictionary: 0x109da1130> { count = 24, transaction: 0, voucher = 0x0, contents =
+		"TMPDIR" => <string: 0x109da8030> { string cache = 0x0, length = 164, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/0AA1F280-BBF7-4AF3-B47D-5C7929129639/data/Containers/Data/Application/8B4F0083-435B-4BA4-8E61-6269BF4B15CF/tmp" }
+		"XCODE_SCHEME_NAME" => <string: 0x109de5510> { string cache = 0x0, length = 11, contents = "ParkAndRide" }
+		"DYLD_FRAMEWORK_PATH" => <string: 0x109d90050> { string cache = 0x0, length = 189, contents = "/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator:/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator/PackageFrameworks" }
+		"CA_DEBUG_TRANSACTIONS" => <string: 0x109d8ff20> { string cache = 0x0, length = 1, contents = "0" }
+		"PERFC_ENABLE_EXTENDED_DIAGNOSTIC_FORMAT" => <string: 0x109d91720> { string cache = 0x0, length = 1, contents = "1" }
+		"HOME" => <string: 0x109d91610> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/0AA1F280-BBF7-4AF3-B47D-5C7929129639/data/Containers/Data/Application/8B4F0083-435B-4BA4-8E61-6269BF4B15CF" }
+		"PERFC_ENABLE_PROFILE_MODE" => <string: 0x109da7de0> { string cache = 0x0, length = 1, contents = "1" }
+		"OS_ACTIVITY_DT_MODE" => <string: 0x109d77740> { string cache = 0x0, length = 3, contents = "YES" }
+		"SWIFT_BACKTRACE" => <string: 0x109d776d0> { string cache = 0x0, length = 9, contents = "enable=no" }
+		"__XPC_DYLD_FRAMEWORK_PATH" => <string: 0x109da11f0> { string cache = 0x0, length = 85, contents = "/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator" }
+		"CFFIXED_USER_HOME" => <string: 0x109da7f10> { string cache = 0x0, length = 160, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/0AA1F280-BBF7-4AF3-B47D-5C7929129639/data/Containers/Data/Application/8B4F0083-435B-4BA4-8E61-6269BF4B15CF" }
+		"APP_DISTRIBUTOR_ID_OVERRIDE" => <string: 0x109de56f0> { string cache = 0x0, length = 18, contents = "com.apple.AppStore" }
+		"TERM" => <string: 0x109d77910> { string cache = 0x0, length = 4, contents = "dumb" }
+		"__XPC_LLVM_PROFILE_FILE" => <string: 0x109d778a0> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"NSUnbufferedIO" => <string: 0x109d777b0> { string cache = 0x0, length = 3, contents = "YES" }
+		"__XPC_DYLD_LIBRARY_PATH" => <string: 0x109d9c100> { string cache = 0x0, length = 85, contents = "/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator" }
+		"PERFC_RESET_INSERT_LIBRARIES" => <string: 0x109d77820> { string cache = 0x0, length = 1, contents = "1" }
+		"PERFC_SUPPRESS_SYSTEM_REPORTS" => <string: 0x109de5580> { string cache = 0x0, length = 1, contents = "1" }
+		"DYLD_INSERT_LIBRARIES" => <string: 0x109de54a0> { string cache = 0x0, length = 232, contents = "/Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/lib/libMainThreadChecker.dylib:/usr/lib/libRPAC.dylib:/usr/lib/libRPAC.dylib" }
+		"__XCODE_BUILT_PRODUCTS_DIR_PATHS" => <string: 0x109d9c020> { string cache = 0x0, length = 85, contents = "/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator" }
+		"OS_ACTIVITY_MODE" => <string: 0x109d91690> { string cache = 0x0, length = 4, contents = "info" }
+		"DYLD_LIBRARY_PATH" => <string: 0x109de5660> { string cache = 0x0, length = 85, contents = "/Users/runner/work/parking-app/parking-app/build/Build/Products/Debug-iphonesimulator" }
+		"LLVM_PROFILE_FILE" => <string: 0x109d9c170> { string cache = 0x0, length = 9, contents = "/dev/null" }
+		"CA_ASSERT_MAIN_THREAD_TRANSACTIONS" => <string: 0x109d9bf40> { string cache = 0x0, length = 1, contents = "0" }
+	}
+	"_AdditionalProperties" => <dictionary: 0x109d8a620> { count = 1, transaction: 0, voucher = 0x0, contents =
+		"RunningBoard" => <dictionary: 0x109d67a30> { count = 3, transaction: 0, voucher = 0x0, contents =
+			"Managed" => <bool: 0x7ff840008690>: true
+			"RunningBoardLaunchedIdentity" => <dictionary: 0x109d67ad0> { count = 2, transaction: 0, voucher = 0x0, contents =
+				"TYPE" => <int64: 0xe0c8af33b8f8f380>: 2
+				"EAI" => <string: 0x109d61d60> { string cache = 0x0, length = 29, contents = "com.danigendelman.parkandride" }
+			}
+			"RunningBoardLaunched" => <bool: 0x7ff840008690>: true
+		}
+	}
+	"ExitTimeOut" => <int64: 0xe0c8af33b8f8f383>: 1
+	"Label" => <string: 0x109d61ef0> { string cache = 0x0, length = 63, contents = "UIKitApplication:com.danigendelman.parkandride[c9ed][rb-legacy]" }
+	"WaitForDebugger" => <bool: 0x7ff840008690>: true
+	"MaterializeDatalessFiles" => <bool: 0x7ff840008690>: true
+	"_LaunchType" => <int64: 0xe0c8af33b8f8f381>: 3
+	"ProgramArguments" => <array: 0x109d61f20> { count = 9, capacity = 16, contents =
+		0: <string: 0x109d5f840> { string cache = 0x0, length = 190, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/0AA1F280-BBF7-4AF3-B47D-5C7929129639/data/Containers/Bundle/Application/5767FFF5-F320-4152-AB27-41EB476B4D51/ParkAndRide.app/ParkAndRide" }
+		1: <string: 0x109d61f90> { string cache = 0x0, length = 15, contents = "-AppleLanguages" }
+		2: <string: 0x109d61fc0> { string cache = 0x0, length = 4, contents = "(he)" }
+		3: <string: 0x109da0f90> { string cache = 0x0, length = 18, contents = "-hasSeenOnboarding" }
+		4: <string: 0x109da0fc0> { string cache = 0x0, length = 7, contents = "<true/>" }
+		5: <string: 0x109da0ff0> { string cache = 0x0, length = 12, contents = "-demoReports" }
+		6: <string: 0x109da1020> { string cache = 0x0, length = 3, contents = "YES" }
+		7: <string: 0x109da1050> { string cache = 0x0, length = 9, contents = "-mapLight" }
+		8: <string: 0x109da1080> { string cache = 0x0, length = 5, contents = "night" }
+	}
+	"Program" => <string: 0x109d5f870> { string cache = 0x0, length = 190, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/0AA1F280-BBF7-4AF3-B47D-5C7929129639/data/Containers/Bundle/Application/5767FFF5-F320-4152-AB27-41EB476B4D51/ParkAndRide.app/ParkAndRide" }
+}
+2026-12-28 10:48:00.729 Df runningboardd[1678:d3b9] [com.apple.runningboard:ttl] Assertion 1678-1675-2718 (target:[app<com.danigendelman.parkandride((null))>:17080]) will be created as inactive as originator process has not exited
+2026-12-28 10:48:00.768 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x121c864d0; type: MainTransition; transitionID: 4311AA11-E6F0-42E0-AEC6-256200DB1F73; phase: Prepare; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002cc2f00; primary: com.danigendelman.parkandride:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; previousDesktopItems: {(
+)}>
+2026-12-28 10:48:01.373 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x111f3c5c0; type: MainTransition; transitionID: 4311AA11-E6F0-42E0-AEC6-256200DB1F73; phase: Animate; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002cc2f00; primary: com.danigendelman.parkandride:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; previousDesktopItems: {(
+)}>
+2026-12-28 10:48:03.343 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:AppSwitcher] [Main (EmbeddedDisplay)] dispatch event:
+<SBTransitionSwitcherModifierEvent: 0x11f94bbd0; type: MainTransition; transitionID: 4311AA11-E6F0-42E0-AEC6-256200DB1F73; phase: Complete; animated: YES; fromAppLayout: 0x0; toAppLayout: <SBAppLayout: 0x600002cc2f00; primary: com.danigendelman.parkandride:default; environment: main>; fromEnvironmentMode: home-screen; toEnvironmentMode: application; fromSpaceConfiguration: undefined; toSpaceConfiguration: full; pendingTermination: {(
+)}; morphingPIPLayoutRole: undefined; previousDesktopItems: {(
+)}>
+2026-12-28 10:48:12.550 E  ParkAndRide[17080:e336] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-28 10:48:14.785 E  ParkAndRide[17080:e27d] [com.apple.GeoServices:ResourceManifest] Failed to locate resource named "default.csv"
+2026-12-28 10:48:14.950 E  ParkAndRide[17080:e27d] [com.apple.coreanimation:API] CAMetalLayer ignoring invalid setDrawableSize width=0.000000 height=0.000000
+2026-12-28 10:48:16.217 E  ParkAndRide[17080:e27d] [com.apple.UIKit:UIFocus] SCNView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-28 10:48:17.449 E  ParkAndRide[17080:e27d] (libCoreFSCache.dylib) fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-28 10:48:19.536 E  ParkAndRide[17080:e27d] (libCoreFSCache.dylib) fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-28 10:48:19.588 F  ParkAndRide[17080:e27d] [com.apple.renderbox:error] building pipeline plane_color-cea15feba4 took 2.139742 seconds
+2026-12-28 10:48:26.353 E  ParkAndRide[17080:e33d] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+2026-12-28 10:48:30.133 E  ParkAndRide[17080:e607] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 19548.13298.15.255 t:38 kt:0, 12
+2026-12-28 10:48:30.133 E  ParkAndRide[17080:e607] [com.apple.VectorKit:ResourceLoading] Failed to load key: 19548.13298.15.255 t:38 kt:0 type: 38, -1001: NSURLErrorDomain
+2026-12-28 10:48:30.148 E  ParkAndRide[17080:e607] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 19548.13299.15.255 t:38 kt:0, 31
+2026-12-28 10:48:30.149 E  ParkAndRide[17080:e607] [com.apple.VectorKit:ResourceLoading] Failed to load key: 19548.13299.15.255 t:38 kt:0 type: 38, -1001: NSURLErrorDomain
+2026-12-28 10:48:30.155 E  ParkAndRide[17080:e609] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 19549.13299.15.255 t:15 kt:0, 43
+2026-12-28 10:48:30.157 E  ParkAndRide[17080:e608] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 19549.13299.15.255 t:38 kt:0, 16
+2026-12-28 10:48:30.160 E  ParkAndRide[17080:e710] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 19549.13298.15.255 t:38 kt:0, 10
+2026-12-28 10:48:30.185 E  ParkAndRide[17080:e33b] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 39098.26599.16.255 t:40 kt:0, 39
+2026-12-28 10:48:30.203 E  ParkAndRide[17080:e331] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 19548.13298.15.255 t:15 kt:0, 21
+2026-12-28 10:48:30.209 E  ParkAndRide[17080:e2f8] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 19548.13299.15.255 t:15 kt:0, 24
+2026-12-28 10:48:30.229 E  ParkAndRide[17080:e711] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 19549.13298.15.255 t:15 kt:0, 17
+2026-12-28 10:48:30.235 E  ParkAndRide[17080:e714] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 39097.26599.16.255 t:40 kt:0, 40
+2026-12-28 10:48:30.239 E  ParkAndRide[17080:e715] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 39098.26598.16.255 t:40 kt:0, 18
+2026-12-28 10:48:30.242 E  ParkAndRide[17080:e713] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 39097.26598.16.255 t:40 kt:0, 6
+2026-12-28 10:48:30.410 E  ParkAndRide[17080:e719] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 19549.13298.15.255 t:40 kt:0, 4
+2026-12-28 10:48:30.522 E  ParkAndRide[17080:e717] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 19548.13298.15.255 t:40 kt:0, 8
+2026-12-28 10:48:30.536 E  ParkAndRide[17080:e71a] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 76.51.7.255 t:29 kt:0, 11
+2026-12-28 10:48:30.554 E  ParkAndRide[17080:e716] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 1221.831.11.255 t:27 kt:0, 41
+2026-12-28 10:48:30.569 E  ParkAndRide[17080:e71e] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 610.415.10.255 t:32 kt:0, 44
+2026-12-28 10:48:30.574 E  ParkAndRide[17080:e71f] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 9774.6649.14.255 t:47 kt:0, 34
+2026-12-28 10:48:30.604 E  ParkAndRide[17080:e720] [com.apple.VectorKit:ResourceLoading] [0x112c00000][Dev] TiledGEOResourceFetcher received failed Resource: 1221.831.11.255 t:30 kt:0, 46
+2026-12-28 10:48:31.389 E  ParkAndRide[17080:e711] [com.apple.VectorKit:ResourceLoading] Failed to load key: 19549.13298.15.255 t:15 kt:0 type: 15, -1001: NSURLErrorDomain
+2026-12-28 10:48:31.389 E  ParkAndRide[17080:e71a] [com.apple.VectorKit:ResourceLoading] Failed to load key: 76.51.7.255 t:29 kt:0 type: 29, -1001: NSURLErrorDomain
+2026-12-28 10:48:31.390 E  ParkAndRide[17080:e71e] [com.apple.VectorKit:ResourceLoading] Failed to load key: 610.415.10.255 t:32 kt:0 type: 32, -1001: NSURLErrorDomain
+2026-12-28 10:48:31.391 E  ParkAndRide[17080:e720] [com.apple.VectorKit:ResourceLoading] Failed to load key: 1221.831.11.255 t:30 kt:0 type: 30, -1001: NSURLErrorDomain
+2026-12-28 10:48:31.392 E  ParkAndRide[17080:e71f] [com.apple.VectorKit:ResourceLoading] Failed to load key: 9774.6649.14.255 t:47 kt:0 type: 47, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.798 E  ParkAndRide[17080:e609] [com.apple.VectorKit:ResourceLoading] Failed to load key: 19549.13299.15.255 t:15 kt:0 type: 15, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.798 E  ParkAndRide[17080:e716] [com.apple.VectorKit:ResourceLoading] Failed to load key: 1221.831.11.255 t:27 kt:0 type: 27, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.798 E  ParkAndRide[17080:e713] [com.apple.VectorKit:ResourceLoading] Failed to load key: 39097.26598.16.255 t:40 kt:0 type: 40, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.798 E  ParkAndRide[17080:e714] [com.apple.VectorKit:ResourceLoading] Failed to load key: 39097.26599.16.255 t:40 kt:0 type: 40, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.798 E  ParkAndRide[17080:e719] [com.apple.VectorKit:ResourceLoading] Failed to load key: 19549.13298.15.255 t:40 kt:0 type: 40, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.815 E  ParkAndRide[17080:e715] [com.apple.VectorKit:ResourceLoading] Failed to load key: 39098.26598.16.255 t:40 kt:0 type: 40, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.826 E  ParkAndRide[17080:e33b] [com.apple.VectorKit:ResourceLoading] Failed to load key: 39098.26599.16.255 t:40 kt:0 type: 40, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.827 E  ParkAndRide[17080:e608] [com.apple.VectorKit:ResourceLoading] Failed to load key: 19549.13299.15.255 t:38 kt:0 type: 38, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.827 E  ParkAndRide[17080:e710] [com.apple.VectorKit:ResourceLoading] Failed to load key: 19549.13298.15.255 t:38 kt:0 type: 38, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.842 E  ParkAndRide[17080:e331] [com.apple.VectorKit:ResourceLoading] Failed to load key: 19548.13298.15.255 t:15 kt:0 type: 15, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.843 E  ParkAndRide[17080:e2f8] [com.apple.VectorKit:ResourceLoading] Failed to load key: 19548.13299.15.255 t:15 kt:0 type: 15, -1001: NSURLErrorDomain
+2026-12-28 10:48:33.850 E  ParkAndRide[17080:e717] [com.apple.VectorKit:ResourceLoading] Failed to load key: 19548.13298.15.255 t:40 kt:0 type: 40, -1001: NSURLErrorDomain
+2026-12-28 10:49:03.641 E  ParkAndRide[17080:e27d] [com.apple.Accessibility:AXRuntimeCommon] Unknown client: ParkAndRide
+2026-12-28 10:49:05.039 E  ParkAndRide[17080:e27d] [com.apple.CFBundle:plugin] AddInstanceForFactory: No factory registered for id <CFUUID 0x60000035d480> F8BB1C28-BAE8-11D6-9C31-00039315CD46
+2026-12-28 10:49:05.693 E  ParkAndRide[17080:e720] [com.apple.Accessibility:VoiceDBClient] Error fetching voices: DecodingError.dataCorrupted: Data was corrupted. Debug description: Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID. Using fallback voices.
+2026-12-28 10:49:05.937 E  ParkAndRide[17080:e71b] [com.apple.Accessibility:VoiceDBClient] Error fetching voices: DecodingError.dataCorrupted: Data was corrupted. Debug description: Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID. Using fallback voices.
+2026-12-28 10:49:07.457 E  ParkAndRide[17080:e27d] [com.apple.coreanimation:API] CAMetalLayer ignoring invalid setDrawableSize width=0.000000 height=0.000000
+2026-12-28 10:49:08.415 F  ParkAndRide[17080:e27d] [com.apple.runtime-issues:Hang Risk] __delegate_identifier__:Performance Diagnostics__:::____message__:{"message":"[Internal] Thread running at User-interactive quality-of-service class waiting on a lower QoS thread running at Default quality-of-service class. Investigate ways to avoid priority inversions","antipattern trigger":"-[NSCondition wait]","message type":"elevatable","category type":3,"subcategory type":-1,"show in console":"0"}'7C DF 9C B8 F6 01 3E E5 B4 6E C0 96 CF 9B 34 53 EC 55 A9 00 7C DF 9C B8 F6 01 3E E5 B4 6E C0 96 CF 9B 34 5
+2026-12-28 10:49:10.331 E  ParkAndRide[17080:e27d] [com.apple.UIKit:UIFocus] SCNView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-28 10:49:13.442 E  ParkAndRide[17080:e720] [com.apple.coreaudio:AQ]        LoudnessManager.mm:1755  ReadPListFile: unable to open stream for LoudnessManager plist
+2026-12-28 10:49:13.521 E  ParkAndRide[17080:e720] [com.apple.coreaudio:AQ]        LoudnessManager.mm:1261  GetHardwarePlatformKey: cannot get acoustic ID
+2026-12-28 10:49:13.522 E  ParkAndRide[17080:e720] [com.apple.coreaudio:AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-28 10:49:13.522 E  ParkAndRide[17080:e720] [com.apple.coreaudio:AQ]        LoudnessManager.mm:1215  IsHardwareSupported: no plist loaded, returning false
+2026-12-28 10:49:14.024 E  ParkAndRide[17080:e712] [com.apple.avfaudio:AVAB]          AVAudioBuffer.mm:281   mBuffers[0].mDataByteSize (0) should be non-zero
+2026-12-28 10:49:14.189 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:14.232 F  ParkAndRide[17080:e27d] [com.apple.runtime-issues:Hang Risk] __delegate_identifier__:Performance Diagnostics__:::____message__:{"message":"[Internal] Thread running at User-interactive quality-of-service class waiting on a lower QoS thread running at Default quality-of-service class. Investigate ways to avoid priority inversions","antipattern trigger":"-[NSCondition wait]","message type":"elevatable","category type":3,"subcategory type":-1,"show in console":"0"}'7C DF 9C B8 F6 01 3E E5 B4 6E C0 96 CF 9B 34 53 EC 55 A9 00 7C DF 9C B8 F6 01 3E E5 B4 6E C0 96 CF 9B 34 5
+2026-12-28 10:49:15.710 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:17.070 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:18.651 F  ParkAndRide[17080:e27d] [com.apple.runtime-issues:Hang Risk] __delegate_identifier__:Performance Diagnostics__:::____message__:{"message":"[Internal] Thread running at User-interactive quality-of-service class waiting on a lower QoS thread running at Default quality-of-service class. Investigate ways to avoid priority inversions","antipattern trigger":"-[NSCondition wait]","message type":"elevatable","category type":3,"subcategory type":-1,"show in console":"0"}'7C DF 9C B8 F6 01 3E E5 B4 6E C0 96 CF 9B 34 53 EC 55 A9 00 7C DF 9C B8 F6 01 3E E5 B4 6E C0 96 CF 9B 34 5
+2026-12-28 10:49:21.461 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:22.116 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:36.440 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:39.394 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:42.063 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:42.298 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:42.315 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:42.338 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:42.424 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:42.424 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:42.425 E  ParkAndRide[17080:e87a] [com.apple.coreaudio:AMCP]          HALC_ProxyIOContext.cpp:1623  HALC_ProxyIOContext::IOWorkLoop: skipping cycle due to overload
+2026-12-28 10:49:46.913 Df SpringBoard[1675:e6c7] [com.apple.FrontBoard:Process] [app<com.danigendelman.parkandride>:17080] Now flagged as pending exit for reason: workspace client connection invalidated
+2026-12-28 10:49:47.523 Df runningboardd[1678:e8ec] [com.apple.runningboard:ttl] [app<com.danigendelman.parkandride((null))>:17080] termination reported by launchd (2, 15, 15)
+2026-12-28 10:49:47.525 Df runningboardd[1678:e8ec] [com.apple.runningboard:process] Removing assertions for terminated process: [app<com.danigendelman.parkandride((null))>:17080]
+2026-12-28 10:49:47.534 Df runningboardd[1678:ec30] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:1675] that process [app<com.danigendelman.parkandride((null))>:17080] exited with context <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>
+2026-12-28 10:49:47.537 Df SpringBoard[1675:ec01] [com.apple.FrontBoard:Process] [app<com.danigendelman.parkandride>:17080] Process exited: <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>.
+2026-12-28 10:49:47.539 Df runningboardd[1678:ec31] [com.apple.runningboard:ttl] [xpcservice<com.apple.ax.MauiTTSSupport.MauiAUSP([app<com.danigendelman.parkandride((null))>:17080])>{vt hash: 0}{definition:com.apple.ax.MauiTTSSupport.MauiAUSP[extension][client]}:17494] termination reported by launchd (2, 15, 15)
+2026-12-28 10:49:47.541 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x111e52ec0; app<com.danigendelman.parkandride>:17080(v87E1)> -> <RBSProcessExitContext| specific, status:<RBSProcessExitStatus| domain:signal(2) code:SIGTERM(15)>>
+2026-12-28 10:49:47.554 Df runningboardd[1678:ec31] [com.apple.runningboard:process] Removing assertions for terminated process: [xpcservice<com.apple.ax.MauiTTSSupport.MauiAUSP([app<com.danigendelman.parkandride((null))>:17080])>{vt hash: 0}{definition:com.apple.ax.MauiTTSSupport.MauiAUSP[extension][client]}:17494]
+2026-12-28 10:49:48.388 Df SpringBoard[1675:e6c7] [com.apple.FrontBoard:Process] [app<com.danigendelman.parkandride.uitests.xctrunner>:16355] Now flagged as pending exit for reason: workspace client connection invalidated
+2026-12-28 10:49:48.452 Df runningboardd[1678:e76a] [com.apple.runningboard:ttl] [app<com.danigendelman.parkandride.uitests.xctrunner((null))>:16355] termination reported by launchd (0, 0, 0)
+2026-12-28 10:49:48.454 Df runningboardd[1678:e76a] [com.apple.runningboard:process] Removing assertions for terminated process: [app<com.danigendelman.parkandride.uitests.xctrunner((null))>:16355]
+2026-12-28 10:49:48.458 Df runningboardd[1678:e8ec] [com.apple.runningboard:process] Notifying connection [osservice<com.apple.SpringBoard>:1675] that process [app<com.danigendelman.parkandride.uitests.xctrunner((null))>:16355] exited with context <RBSProcessExitContext| voluntary>
+2026-12-28 10:49:48.460 Df SpringBoard[1675:ec01] [com.apple.FrontBoard:Process] [app<com.danigendelman.parkandride.uitests.xctrunner>:16355] Process exited: <RBSProcessExitContext| voluntary>.
+2026-12-28 10:49:49.692 Df SpringBoard[1675:26e6] [com.apple.SpringBoard:Workspace] Process exited: <FBApplicationProcess: 0x10bcd7d00; app<com.danigendelman.parkandride.uitests.xctrunner>:16355(v8213)> -> <RBSProcessExitContext| voluntary>

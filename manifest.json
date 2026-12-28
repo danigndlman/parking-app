@@ -1,0 +1,26 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "DF7341ED-A82F-4C46-B933-EAB95DF6468D.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "5-night-driving-he_0_2EE8392C-A544-45F8-A4AD-1DFFB73744C7.png",
+        "timestamp" : 1798447763.51
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "0AA1F280-BBF7-4AF3-B47D-5C7929129639",
+        "deviceName" : "iPhone 17 Pro Max",
+        "exportedFileName" : "98D65F19-A1F9-4232-8D21-AA3884AD6ECC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "5-night-lobby-he_0_9B930D8C-B2FE-4E3E-A925-BB2770E0A1D5.png",
+        "timestamp" : 1798447738.388
+      }
+    ],
+    "testIdentifier" : "NightTests/testLobbyAndDrivingAtNight()",
+    "testIdentifierURL" : "test://com.apple.xcode/ParkAndRide/ParkAndRideUITests/NightTests/testLobbyAndDrivingAtNight"
+  }
+]
