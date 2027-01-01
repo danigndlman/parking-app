@@ -1,0 +1,23 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><title>Short</title>
+<style>
+@font-face{font-family:Rubik;src:url(../Rubik.ttf);font-weight:300 900}
+*{box-sizing:border-box}body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0a3f96;font-family:Rubik;color:#fff;position:relative}
+body>*{position:absolute}canvas{inset:0;width:1080px;height:1920px}
+/* YouTube covers about 120 px above, 300 below and, lower down, 130 on the right: every word stays clear of them. */
+#shade{inset:0 0 auto;height:900px;background:linear-gradient(rgba(0,26,74,.9),rgba(0,26,74,.62) 45%,transparent)}
+#words{top:212px;right:84px;left:84px;text-align:center;font-weight:800;font-size:112px;line-height:1.08;letter-spacing:-.02em;text-shadow:0 4px 34px rgba(0,16,52,.55)}
+#words b{display:block;font-weight:900;font-size:330px;line-height:.98;color:#ffb400}
+#levels{top:486px;right:0;left:0;display:flex;justify-content:center;gap:18px;font-weight:700;font-size:42px}
+#levels span{padding:13px 28px 15px;border-radius:22px}
+#note{top:150px;right:0;left:0;text-align:center;font-size:29px;font-weight:500;opacity:.8}
+#end{inset:0;background:rgba(0,34,92,.84);text-align:center}
+#tile{position:absolute;left:330px;top:400px;width:420px;height:420px;border-radius:96px;background:#fff;display:grid;place-items:center;box-shadow:0 40px 90px rgba(0,12,40,.5)}#tile img{width:310px;height:303px}
+#name{position:absolute;top:880px;width:100%;font-weight:800;font-size:138px;letter-spacing:-.02em}
+#dash{position:absolute;top:1068px;left:270px;height:13px;width:540px;background:repeating-linear-gradient(to left,#ff6a00 0 44px,transparent 44px 74px)}
+#soon{position:absolute;top:1122px;width:100%;font-weight:600;font-size:58px}
+</style>
+<canvas id="city" width="1080" height="1920"></canvas><div id="shade"></div><div id="words"></div>
+<div id="levels"><span style="background:#12864e">יש מקום</span><span style="background:#ff9a2e;color:#002458">מעט מקומות</span><span style="background:#d3342c">אין מקום</span></div>
+<div id="note">צולם באייפון מדומה. דיווחי הרחוב הם לדוגמה.</div>
+<div id="end"><div id="tile"><img src="/logo.svg"></div><div id="name">חונים ונוסעים</div><div id="dash"></div><div id="soon">בקרוב לאייפון ולאנדרואיד</div></div>
+<script type="module" src="short.js"></script></html>
